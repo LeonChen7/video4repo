@@ -27,7 +27,7 @@ Add this folder to your agent's skills (e.g. `~/.claude/skills/video4repo`; also
 | Command | What it does |
 |---|---|
 | `v4r check <storyboard.md>` | lint the storyboard |
-| `v4r styles --pick a,b,c` | render a style board |
+| `v4r styles --worlds <file>` | board of the project's own worlds |
 | `v4r scaffold <storyboard.md> --out scenes/<id>` | film folder, one file per act |
 | `v4r frames <film>` · `v4r check <film>` | contact sheets · motion check |
 | `v4r bundle <film>` · `v4r export <film>` | HTML player · MP4 / GIF |

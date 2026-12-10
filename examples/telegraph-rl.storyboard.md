@@ -2,7 +2,8 @@
 project: telegraph-rl
 logline: A frozen reader must rebuild an 89-word story from 12 words; RL learns to compress, then learns to cheat the word counter, and two guards keep the reward honest
 kind: research
-style: letterpress
+worlds: telegraph-rl.worlds.json
+style: telegraph-office
 stage: wide
 audience: interviewers and curious non-experts
 pitch: Teaching a small language model to say everything in 12 words — with verifiable rewards.

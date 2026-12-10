@@ -4,7 +4,7 @@ argument-hint: "[<repo path or URL> | redo <scene.ts> | qa <scene.ts> | export <
 description: >-
   Turns any repo into a short interactive film that introduces the project (4–6 acts, ~36–65 s):
   story first, physical metaphors a non-expert gets with the sound off, real UI where there is one.
-  Proactively proposes story angles, a rendered style board and screenshots; the bundled CLI lints the
+  Proactively proposes story angles, three worlds derived from the project (rendered as a board) and screenshots; the bundled CLI lints the
   storyboard, scaffolds a 2D-canvas scene, renders QA frames and exports HTML / MP4 / GIF. Use when
   asked to introduce, showcase, pitch or make a video / demo / trailer / hook for a project or repo.
 ---
@@ -40,13 +40,15 @@ real app rebuilt in canvas…) to the exact line range to read and adapt.
 ## How to work: proactive
 
 Do the work first, then ask once, with things to look at:
-- Never ask "what style do you want?" — render a style board and recommend one.
+- Never ask "what style do you want?" — derive three worlds from the project
+  itself, render them as a board and recommend one. Never reuse a preset or
+  another film's world as-is.
 - Never ask "do you have screenshots?" — search the repo and, if it's cheap,
   run the app and capture it; ask only with a specific shot list. For
   projects without a UI, don't start anything at all (intake path B).
 - Never ask "what should the video say?" — write two story angles from the
   facts and recommend one.
-- Send drafts early (the style board, then act 01's frames) so the user can
+- Send drafts early (the worlds board, then act 01's frames) so the user can
   redirect before the whole film is built.
 
 Reply in the user's language; keep on-screen text in the language of the place
@@ -82,7 +84,7 @@ each shell call is fresh, so don't rely on shell variables between calls.
 | `v4r check <sb.md>` | lint the storyboard: every error has `L<line>` + a correct example |
 | `v4r check <film-folder>` | motion check: renders the film every 0.1 s and flags still stretches ≥ 2 s (static slides) and empty frames, per act |
 | `v4r table <sb.md>` | the review table for the user (story, what you see, props, numbers, captions) |
-| `v4r styles [scene.ts] --pick a,b,c [--at t]` | style board PNG: the built-in sample frame (or a frame of your film) re-rendered in each style. `--list` prints the presets |
+| `v4r styles --worlds <file>` · `--storyboard <sb.md>` · `<film> --worlds <file>` | board of **this project's own worlds**, always from the project itself: palette & type cards (before a storyboard) · act 01 scaffolded from the storyboard · a real frame of the film. `--list` prints the seed palettes |
 | `v4r scaffold <sb.md> --out <dir>/<id>` | film folder: `film.ts` (generated dispatcher: timings, captions, trigger — rewritten every run) · `theme.ts` (stage, style, screenshots — created once) · `acts/actNN.ts` (one file per act, laid out with the frame grammar — **never overwritten**; `--only 03 --force` regenerates one, keeping `.bak`) · its own `hook-engine.ts` |
 | `v4r freeze <film-folder> 01,02` · `thaw` · `restore` | lock accepted acts: read-only + `// @v4r-frozen` marker line + content hash + snapshot. `check`/`frames` warn and `bundle`/`export` refuse if a frozen act changed; `restore` puts the accepted version back; `freeze` with no list shows status |
 | `v4r frames <film-folder> [--act 03 \| --times 1,4.5 \| --per-act 3] [--inline] [--trigger]` | contact-sheet PNG + automatic checks (text outside the safe area, long captions, render errors, missing assets) |
@@ -115,12 +117,17 @@ Keep a task list. Stop at each bar.
 2. **Story** (`references/story.md`). Write the logline and two alternative
    angles (different spine or hero). Bar: each angle fits in one sentence and
    has a twist.
-3. **Style board** (`references/styles.md`). Shortlist 3 presets that fit (+ an
-   optional custom world), render
-   `v4r styles --pick a,b,c --out v4r-notes/<id>-styles.png`, send the image
-   (after act 01 exists, re-render it from your own frame: `v4r styles <film-folder> --pick …`).
+3. **Worlds** (`references/styles.md`). Derive three worlds for *this*
+   project: list its nouns and verbs, find three physical places where those
+   verbs are visible, take each palette from that place's real materials,
+   list the props each place offers. For a product, one world is its own UI.
+   Write `v4r-notes/<id>.worlds.json` (seeds in `assets/styles.json` are only
+   starting palettes), render `v4r styles --worlds v4r-notes/<id>.worlds.json --out v4r-notes/<id>-worlds.png`
+   (palette & type cards), look at it, send it. Never preview a world with
+   another project's scene: once the storyboard exists re-render with
+   `--storyboard`, once act 01 exists with the film itself.
 4. **One decision card.** One AskUserQuestion call, recommended option first:
-   story angle · style (A/B/C/custom) · length and stage (`wide` site/README,
+   story angle · world (A/B/C) · length and stage (`wide` site/README,
    `square` feed, `tall` reels) · the trigger verb (one button that replays the
    most dramatic moment) · plus the screenshot shot list if any UI is missing.
    Skip what the user already decided. If no one answers, take the
@@ -136,12 +143,13 @@ Keep a task list. Stop at each bar.
    `v4r table` and wait for a yes. No scene code before it.
 6. **Build.** `v4r scaffold --out <site>/…/scenes/<id>` makes the film folder
    and lays out every frame (header band, status pill, panels with ghost
-   reveals, footer, shot transitions, poster). **One act = one file**
+   reveals, footer, shot transitions, poster); every panel starts as a
+   `sketch()` showing its storyboard description. **One act = one file**
    (`acts/actNN.ts`): open and edit only the act you are working on; never
    touch `film.ts` by hand (timing changes go through the storyboard +
    scaffold); once the user accepts an act, `v4r freeze` it. Fill act 01
    first: for each panel find the closest technique in `technique-index.md`,
-   read those lines in `examples/films/`, and draw the real content and the
+   read those lines in `examples/films/`, and replace each `sketch()` with the real content and the
    prop at that density (props: `gauge ring toggle clock gear pin badge barRow
    heroNumber stamp cursor drawCover terminal`). Render
    `v4r frames <film-folder> --act 01 --inline` and run `v4r check <film-folder>`,
@@ -178,7 +186,7 @@ Keep a task list. Stop at each bar.
 ## 4. Reply
 
 2–5 lines: what the film now shows (one line per changed act at most), the
-frames or style board image, the HTML/MP4 path, and anything you could not
+frames or worlds board image, the HTML/MP4 path, and anything you could not
 run. Report what you rendered and ran, never "checked by hand". No pasted code.
 
 ## 5. Never

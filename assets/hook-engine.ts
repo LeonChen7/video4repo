@@ -595,6 +595,27 @@ export function panel(ctx: Ctx, r: Rect, label: string, o: { tone?: Tone; tag?: 
   return { x: r.x + 20, y: r.y + 48, w: r.w - 40, h: r.h - 62 };
 }
 
+
+/**
+ * Placeholder for a panel that isn't drawn yet: shows the storyboard's
+ * description of its content inside the panel. Scaffold puts one in every
+ * panel; replace it with the real content + prop. `v4r frames` counts the
+ * sketches still on screen, so none can ship by accident.
+ */
+export function sketch(ctx: Ctx, r: Rect, text: string) {
+  const g = globalThis as { __v4rSketches?: number };
+  g.__v4rSketches = (g.__v4rSketches ?? 0) + 1;
+  ctx.save();
+  ctx.setLineDash([6, 6]);
+  ctx.strokeStyle = tint(C.muted, 0.5);
+  ctx.lineWidth = 1.2;
+  roundRect(ctx, r.x, r.y, r.w, r.h, 6);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  wrapText(ctx, text, r.x + 16, r.y + 30, r.w - 32, 22, `italic 400 15px ${F.body}`, C.muted, Math.max(1, Math.floor((r.h - 30) / 22)));
+  ctx.restore();
+}
+
 /**
  * Reveal alpha for an element that appears at act-time `at`. Before that it
  * shows as a ghost (default 0.28) so the viewer sees what is coming.

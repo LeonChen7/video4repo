@@ -11,7 +11,8 @@ and shot already in place. Full example: `examples/telegraph-rl.storyboard.md`.
 project: panflow                      # real project name; used on the poster
 logline: An AI agent answers "4.2%" with a green 200 OK while it silently crashed and burned 5× the tokens; panflow catches it, pins blame on the right prompt version, and turns failures into training data
 kind: infra                           # product | research | infra | library | tool
-style: glacier                        # a preset from assets/styles.json, or custom (+ world:)
+worlds: panflow.worlds.json           # this project's own worlds (styles.md)
+style: arctic-observatory             # the chosen world id
 stage: wide                           # wide | square | tall
 audience: interviewers and curious non-experts
 pitch: A local-first observability lakehouse that turns agent failures into GRPO data
@@ -54,7 +55,7 @@ act's defaults. That is how a two-shot act gets two different frames (see act
 | Line | Meaning | Rules `check` enforces |
 |---|---|---|
 | `## NN Title {len=s}` | one act; NN = 01, 02, …; `len` in seconds | 4–6 acts; 4–25 s each (7–18 s for content acts); total 36–65 s (warn) |
-| frontmatter | `project`, `logline`, `style`, `pitch` required; `kind`, `stage`, `audience`, `trigger`, `facts`, `assets`, `ui: none`, `status`, `stack`, `kicker` optional | unknown style/stage = error; short logline warns; product with no `ui:` warns |
+| frontmatter | `project`, `logline`, `style`, `pitch` required; `worlds` strongly expected; `kind`, `stage`, `audience`, `trigger`, `facts`, `assets`, `ui: none`, `status`, `stack`, `kicker` optional | unknown world/stage = error; a seed preset used as-is warns; short logline warns; product with no `ui:` warns |
 | `ask:` | the one question a stranger asks at this point | required |
 | `see:` | **what a viewer understands with captions muted** (physical words only) | required except the poster act; short ones warn — see `physical-intuition.md` |
 | `prop:` | the physical object(s) that carry the idea; must read without text | required; must differ from every other act's prop; abstract props (cards, tables, diagrams, panels…) warn |

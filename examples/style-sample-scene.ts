@@ -1,7 +1,7 @@
 /**
- * Style sample: one content act + poster, written with the composition kit
- * at the density of the original films. `v4r styles` renders this when no
- * scene is given, re-themed per style. Also a compact pattern reference.
+ * Pattern reference: one content act + poster written with the composition
+ * kit at the density of the original films (a rate-limit act from a product
+ * film). Read it for structure; it is not used to preview other projects.
  */
 import {
   type Act, type Ctx, C, F, LOGICAL_W,

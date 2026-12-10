@@ -68,7 +68,7 @@ reports it. Everything else you check by looking at the contact sheet.
    not a story.
    [reelzero/telegraph 3D versions: "beyond act 1 it's just slow motion — fully flat is fine".]
 
-9. **One visual world per project** `[check: props differ]`, derived from its theme, clearly different
+9. **One visual world per project, made for it** `[check: props differ, seed-as-is warns]`, derived from its theme (`styles.md`), never a preset or another film's world reused, clearly different
    from the other films on the same page, with its own palette, type and props.
    Within a film, each act gets its **own prop**; don't reuse one card/table
    template across acts.
@@ -159,6 +159,7 @@ Run against the contact sheets (`--per-act 3 --inline`, `--trigger`):
 - [ ] Each metaphor is drawn faithfully (the object really does the verb), not labelled.
 - [ ] Real UI is shown wherever the project has one.
 - [ ] Side by side with an original sheet, the density and finish are comparable.
+- [ ] `v4r frames` reports no panel still a `sketch()`.
 - [ ] Every frame has the header band, a changing status pill, labelled panels with real content, a footer.
 - [ ] Frame 0 is the action, not a title. Poster only in the last act.
 - [ ] Each act: one prop, one worked example, premise visible before its number.

@@ -1,0 +1,32 @@
+{
+  "telegraph-office": {
+    "label": "Sunlit telegraph office",
+    "mood": "1900s dispatch desk at noon: cream tariff forms, sepia ink, brass keys, red rubber stamps",
+    "from": "the project's own metaphor: a telegram has a word budget and is billed per word",
+    "tone": "light",
+    "bg": { "inner": "#f7f1e3", "outer": "#eae0cb" },
+    "colors": { "ink": "#1e1914", "muted": "#625341", "rule": "#cbbda4", "paper": "#fcf8ef", "good": "#1b6b58", "bad": "#b83726", "accent": "#a9721b", "info": "#26538d" },
+    "fonts": { "head": "Georgia, 'Times New Roman', serif", "body": "system-ui, -apple-system, 'Segoe UI', sans-serif", "mono": "ui-monospace, Menlo, 'Courier New', monospace" },
+    "props": "pinned clippings, brass Morse key, 12-box tariff form, punched tape, brass ruler, VOID stamp"
+  },
+  "naval-signal-room": {
+    "label": "Naval signal room",
+    "mood": "night watch below deck: navy steel, signal-lamp amber, chart paper, flag colours",
+    "from": "long messages squeezed into short signals between ships; a codebook decides what survives",
+    "tone": "dark",
+    "bg": { "inner": "#15233a", "outer": "#0b1424" },
+    "colors": { "ink": "#e9eef5", "muted": "#93a4bb", "rule": "#2c3f5c", "paper": "#1b2b45", "good": "#4fd1a5", "bad": "#ff6b5b", "accent": "#ffb547", "info": "#7cc4ff" },
+    "fonts": { "head": "Georgia, 'Times New Roman', serif", "body": "system-ui, -apple-system, sans-serif", "mono": "ui-monospace, Menlo, monospace" },
+    "props": "signal lamp blinking words, codebook pages, flag hoist slots, chart table, ship's log"
+  },
+  "newsroom-wire": {
+    "label": "Evening newsroom wire",
+    "mood": "a busy copy desk: newsprint grey, editor's blue pencil, headline red, wire-service ticker",
+    "from": "editors cut a story to fit a column; the receiver is the reader who must still get the facts",
+    "tone": "light",
+    "bg": { "inner": "#f4f3ef", "outer": "#e3e1da" },
+    "colors": { "ink": "#141414", "muted": "#5f5f5a", "rule": "#cfcdc4", "paper": "#fbfaf6", "good": "#2b6e4f", "bad": "#c4302b", "accent": "#2a5bd7", "info": "#7a4fb3" },
+    "fonts": { "head": "'Times New Roman', Georgia, serif", "body": "'Helvetica Neue', Arial, sans-serif", "mono": "'Courier New', ui-monospace, monospace" },
+    "props": "galley proofs, blue-pencil cuts, column-inch ruler, wire ticker, spike for killed copy"
+  }
+}

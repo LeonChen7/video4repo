@@ -7,7 +7,7 @@
  *   node video4repo.mjs table    <storyboard.md>                 compact review table (no deps)
  *   node video4repo.mjs scaffold <storyboard.md> --out <dir>/<id>  film folder: film.ts + theme.ts + acts/actNN.ts (no deps)
  *   node video4repo.mjs freeze   <film-folder> 01,02              make accepted acts read-only (thaw to undo)
- *   node video4repo.mjs styles   [scene.ts] [--pick a,b,c] [--at t]  style board PNG (built-in sample, or your film's frame restyled)
+ *   node video4repo.mjs styles   [film] --worlds <id>.worlds.json   board of this project's own worlds (sample frame, or your film restyled)
  *   node video4repo.mjs setup                                    once: render deps + a `v4r` command on PATH
  *   node video4repo.mjs frames   <scene.ts> [opts]               contact-sheet PNG + automatic checks
  *   node video4repo.mjs export   <scene.ts> --out film.mp4 [opts] MP4 (and --gif) via ffmpeg
@@ -47,6 +47,28 @@ const die = (msg, code = 2) => {
 // ---------------------------------------------------------------------------
 const CAPTION_MAX = 95;
 const STYLES = JSON.parse(readFileSync(path.join(SKILL_DIR, "assets", "styles.json"), "utf8"));
+/** Seeds (assets/styles.json) + this project's own worlds (--worlds file / `worlds:` frontmatter). */
+let WORLDS = { ...STYLES };
+const ROLES = ["ink", "muted", "rule", "paper", "good", "bad", "accent", "info"];
+function useWorlds(file) {
+  if (!file) return [];
+  if (!existsSync(file)) die(`worlds file not found: ${file}`);
+  let data;
+  try { data = JSON.parse(readFileSync(file, "utf8")); } catch (e) { die(`✗ ${file} is not valid JSON: ${e.message}`, 1); }
+  const problems = [];
+  for (const [id, w] of Object.entries(data)) {
+    if (STYLES[id]) problems.push(`${id}: name collides with a seed preset; give the world its own name`);
+    for (const k of ["label", "mood", "tone", "bg", "colors", "fonts", "props"]) if (!w[k]) problems.push(`${id}: missing "${k}"`);
+    if (w.tone && !["light", "cool", "dark"].includes(w.tone)) problems.push(`${id}: tone must be light | cool | dark`);
+    for (const r of ROLES) if (w.colors && !w.colors[r]) problems.push(`${id}: colors.${r} missing (roles: ${ROLES.join(", ")})`);
+    for (const r of ["head", "body", "mono"]) if (w.fonts && !w.fonts[r]) problems.push(`${id}: fonts.${r} missing`);
+    if (w.bg && (!w.bg.inner || !w.bg.outer)) problems.push(`${id}: bg needs inner and outer`);
+  }
+  if (problems.length) die(`✗ ${file}:\n  ${problems.join("\n  ")}\n  Correct example: references/styles.md#worlds-file`, 1);
+  WORLDS = { ...STYLES, ...data };
+  return Object.keys(data);
+}
+
 const STAGES = { wide: [1280, 760], square: [1080, 1080], tall: [1080, 1920] };
 const LAYOUTS = new Set(["full", "two", "three", "hero+two", "two+wide", "wide+two", "side+main", "main+side", "grid4"]);
 const SLOTS = { full: 1, two: 2, three: 3, "hero+two": 3, "two+wide": 3, "wide+two": 3, "side+main": 2, "main+side": 2, grid4: 4 };
@@ -152,16 +174,18 @@ function lint(sb) {
     project: "project: telegraph-rl",
     pitch: "pitch: RL post-training that teaches Qwen3 to say everything in a 12-word telegram",
     logline: "logline: A newsroom must squeeze every story into 12 words; RL learns to, then learns to cheat, and two guards keep it honest",
-    style: `style: ${Object.keys(STYLES).join(" | ")} | custom`,
+    style: "style: <a world id from your worlds file>   (worlds: v4r-notes/<id>.worlds.json)",
   };
   for (const [k, ex] of Object.entries(need)) if (!M[k]) issue("error", 1, `frontmatter needs ${k}:`, ex);
-  if (M.style && M.style !== "custom" && !STYLES[M.style]) issue("error", L.style, `unknown style "${M.style}"`, `style: ${Object.keys(STYLES).join(" | ")} | custom`);
-  if (M.style === "custom" && !M.world) issue("error", L.style, "custom style needs world: (palette mood + props) and colours set in the scene", "world: night railway yard; sodium lamps, signal reds and greens");
+  const own = M.worlds ? useWorlds(path.resolve(sb.baseDir, M.worlds)) : [];
+  if (M.style && !WORLDS[M.style]) issue("error", L.style, `unknown world "${M.style}"${own.length ? ` (this project's worlds: ${own.join(", ")})` : ""}`, "worlds: v4r-notes/<id>.worlds.json\nstyle: <one of its world ids>");
+  else if (M.style && STYLES[M.style] && !own.includes(M.style))
+    issue("warn", L.style, `"${M.style}" is a seed preset used as-is; derive this project's own world from its subject (styles.md) and put it in a worlds file`, "worlds: v4r-notes/<id>.worlds.json\nstyle: night-railway-yard");
   if (M.stage && !STAGES[M.stage]) issue("error", L.stage, "stage must be wide | square | tall", "stage: wide");
   if (M.logline && words(M.logline) < 12) issue("warn", L.logline, "logline is the story in one sentence: who, the pain, the move, the twist, the payoff", need.logline);
   if (!M.facts) issue("warn", 1, "no facts: file; numbers should trace to a fact sheet", "facts: v4r-notes/<project>.md");
   if (M.title) issue("warn", L.title, "films open inside the action; the name appears only in the poster act", "(remove the title)");
-  sb.tone = M.style && STYLES[M.style] ? STYLES[M.style].tone : M.frame || "light";
+  sb.tone = M.style && WORLDS[M.style] ? WORLDS[M.style].tone : M.frame || "light";
 
   const acts = sb.acts;
   if (acts.length < 4 || acts.length > 6) issue("error", 1, `${acts.length} acts; a hook has 4–6`, "## 01 … {len=9}\n## 02 … {len=11}\n…");
@@ -319,7 +343,7 @@ function cmdTable(file) {
   const M = sb.meta;
   let start = 0;
   const total = sb.acts.reduce((s, a) => s + a.len, 0);
-  const styleName = STYLES[M.style]?.label ?? M.world ?? M.style;
+  const styleName = WORLDS[M.style]?.label ?? M.style;
   console.log(`**${M.project}** · ${styleName} · ${M.stage || "wide"} · ${total.toFixed(0)} s${sb.trigger ? ` · trigger \`${sb.trigger.verb}\` in ${sb.trigger.act}` : ""}`);
   console.log(`Story: ${M.logline}`);
   console.log(`Poster line: ${M.pitch}\n`);
@@ -428,7 +452,7 @@ function cmdScaffold(file) {
   const sb = loadChecked(file);
   if (report(sb, file)) die("fix the errors first", 1);
   const M = sb.meta;
-  const style = STYLES[M.style] || STYLES.editorial;
+  const style = WORLDS[M.style] || STYLES.editorial;
   const stage = STAGES[M.stage] ? M.stage : "wide";
   const q = (s) => JSON.stringify(s);
 
@@ -493,7 +517,7 @@ function cmdScaffold(file) {
           lines.push(
             `    // ${pn ? `${pn.label}: ${pn.desc}` : "TODO panel"}`,
             `    const p${i + 1} = panel(ctx, ${rn}, ${q(pn ? pn.label : "")}, { alpha: reveal(st, ${at}${i === 0 ? ", 0.5, 0" : ""}) });`,
-            `    void p${i + 1}; // TODO: draw the real content + the physical prop inside p${i + 1} (x, y, w, h)${i === 0 && a.ui[0] && k === 0 ? `\n    // drawCover(ctx, ${uiNames.get(a.ui[0].src)}, p1.x, p1.y, p1.w, p1.h, { r: 10 });` : ""}`
+            `    sketch(ctx, p${i + 1}, ${q(pn ? pn.desc || pn.label : "TODO: what is in this panel")}); // ← replace with the real content + the physical prop (p${i + 1}: x, y, w, h)${i === 0 && a.ui[0] && k === 0 ? `\n    // drawCover(ctx, ${uiNames.get(a.ui[0].src)}, p1.x, p1.y, p1.w, p1.h, { r: 10 });` : ""}`
           );
         });
         lines.push(take ? `    const take = statusAt(t, [${take}]);\n    if (take) footer(ctx, take.text, take.tone, enter);` : `    // footer(ctx, "takeaway sentence", "neutral", enter);`, `  };`);
@@ -527,12 +551,12 @@ function cmdScaffold(file) {
   seg, window01, clamp01, lerp, easeInOutCubic, easeOutExpo, easeOutBack, shake,
   card, fitText, wrapText, typed, countUp, alongQuad, stamp, withCamera, camAt, crossfade, drawCover,
   headerBand, statusAt, layout, panel, footer, reveal, playShots, poster,
-  pill, heroNumber, badge, barRow, gauge, ring, toggle, clock, gear, pin, cursor, tint, terminal,
+  pill, heroNumber, badge, barRow, gauge, ring, toggle, clock, gear, pin, cursor, tint, terminal, sketch,
 } from "../hook-engine";
 void [SAFE, LOGICAL_W, LOGICAL_H, C, F, seg, window01, clamp01, lerp, easeInOutCubic, easeOutExpo, easeOutBack, shake,
   card, fitText, wrapText, typed, countUp, alongQuad, stamp, withCamera, camAt, crossfade, drawCover,
   headerBand, statusAt, layout, panel, footer, reveal, playShots, poster,
-  pill, heroNumber, badge, barRow, gauge, ring, toggle, clock, gear, pin, cursor, tint, terminal];`;
+  pill, heroNumber, badge, barRow, gauge, ring, toggle, clock, gear, pin, cursor, tint, terminal, sketch];`;
   const written = [], kept = [];
 
   // engine (one copy per film: theme and stage are module state, so films never share an engine)
@@ -547,7 +571,7 @@ import { useStage, setTheme, asset } from "./hook-engine";
 void asset;
 
 useStage(${q(stage)});
-// Style: ${style.label}${M.style === "custom" ? ` (${M.world})` : ""} — ${style.mood}. Props that fit: ${style.props}.
+// World: ${style.label} — ${style.mood}. Props: ${style.props}.
 setTheme(${JSON.stringify({ bg: style.bg, colors: style.colors, fonts: style.fonts }, null, 2).replace(/"(\w+)":/g, "$1:")});
 ${uiDecl ? `\n// Real UI screenshots (paths as the site serves them)\n${uiDecl.replace(/^const /gm, "export const ")}\n` : ""}`);
     written.push("theme.ts");
@@ -721,8 +745,8 @@ function instrument(ctx, W, H, sink, t, stage) {
 }
 
 function applyStyle(film, name) {
-  const st = STYLES[name];
-  if (!st) die(`unknown style ${name}; one of ${Object.keys(STYLES).join(", ")}`);
+  const st = WORLDS[name];
+  if (!st) die(`unknown world ${name}; one of ${Object.keys(WORLDS).join(", ")}`);
   if (!film.setTheme) die("scene does not export setTheme (re-scaffold or add `export { setTheme }`)");
   film.setTheme({ bg: st.bg, colors: st.colors, fonts: st.fonts });
 }
@@ -777,7 +801,9 @@ async function cmdFrames(scenePath) {
     const big = C.createCanvas(W, H);
     const bctx = big.getContext("2d");
     instrument(bctx, W, H, problems, t, st);
+    globalThis.__v4rSketches = 0;
     try { film.renderFrame(bctx, t, W, H, age); } catch (e) { problems.set(`render threw: ${e.message}`, String(t)); }
+    if (globalThis.__v4rSketches) problems.set(`act ${actLabelAt(film, t)}: ${globalThis.__v4rSketches} panel(s) still a sketch — draw the real content + prop`, String(t));
     s.drawImage(big, GAP, y0);
     if (INLINE) {
       const sm = C.createCanvas(IW, IH);
@@ -939,35 +965,91 @@ async function cmdMotion(scenePath) {
 // ---------------------------------------------------------------------------
 // styles: a board that shows candidate styles side by side
 // ---------------------------------------------------------------------------
+/** Palette & type card: what a world looks like before there is any scene. Not a scene. */
+function drawWorldCard(ctx, w, title, sub) {
+  const c = w.colors, f = w.fonts;
+  const g = ctx.createRadialGradient(640, 260, 0, 640, 380, 900);
+  g.addColorStop(0, w.bg.inner); g.addColorStop(1, w.bg.outer);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, 760);
+  ctx.fillStyle = c.muted; ctx.font = `700 14px ${f.mono}`;
+  ctx.fillText("PALETTE & TYPE CARD · NOT A SCENE", 56, 62);
+  ctx.fillStyle = c.ink; ctx.font = `700 44px ${f.head}`; ctx.fillText(title, 56, 132, 1168);
+  ctx.fillStyle = c.muted; ctx.font = `400 22px ${f.body}`; ctx.fillText(sub, 56, 174, 1168);
+  ctx.strokeStyle = c.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(56, 204); ctx.lineTo(1224, 204); ctx.stroke();
+  const roles = ["ink", "muted", "rule", "paper", "good", "bad", "accent", "info"];
+  roles.forEach((r, i) => {
+    const x = 56 + (i % 4) * 296, y = 236 + Math.floor(i / 4) * 150;
+    ctx.fillStyle = c[r]; ctx.beginPath(); ctx.roundRect(x, y, 272, 96, 10); ctx.fill();
+    ctx.strokeStyle = c.rule; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = c.ink; ctx.font = `700 15px ${f.mono}`; ctx.fillText(r, x, y + 120);
+    ctx.fillStyle = c.muted; ctx.font = `400 14px ${f.mono}`; ctx.fillText(c[r], x + 80, y + 120);
+  });
+  ctx.fillStyle = c.ink; ctx.font = `700 15px ${f.mono}`; ctx.fillText("PROPS", 56, 560);
+  ctx.fillStyle = c.muted; ctx.font = `400 19px ${f.body}`;
+  const words = String(w.props || "").split(" "); let line = "", y = 596;
+  for (const wd of words) { const tst = line ? line + " " + wd : wd; if (ctx.measureText(tst).width > 1168 && line) { ctx.fillText(line, 56, y); y += 28; line = wd; } else line = tst; }
+  if (line) ctx.fillText(line, 56, y);
+}
+
+/**
+ * Worlds board. Three honest modes:
+ *   film given        → a real frame of the film, re-themed per world
+ *   --storyboard only → act 01 scaffolded from the storyboard (header, panels
+ *                       with their described content), re-themed per world
+ *   neither           → palette & type cards (explicitly not a scene)
+ */
 async function cmdStyles(scenePath) {
-  const names = (opt("pick") || Object.keys(STYLES).join(",")).split(",").map((x) => x.trim()).filter(Boolean);
-  for (const n of names) if (!STYLES[n]) die(`unknown style ${n}; one of ${Object.keys(STYLES).join(", ")}`);
-  for (const n of names) console.log(`${n.padEnd(13)} ${STYLES[n].label} — ${STYLES[n].mood} (fits: ${STYLES[n].fits})`);
+  let own = useWorlds(opt("worlds") ? path.resolve(opt("worlds")) : null);
+  let sb = null;
+  if (opt("storyboard")) {
+    sb = parseStoryboard(opt("storyboard"));
+    if (!own.length && sb.meta.worlds) own = useWorlds(path.resolve(sb.baseDir, sb.meta.worlds));
+  }
+  const names = (opt("pick") || (own.length ? own : Object.keys(STYLES)).join(",")).split(",").map((x) => x.trim()).filter(Boolean);
+  for (const n of names) if (!WORLDS[n]) die(`unknown world ${n}; one of ${Object.keys(WORLDS).join(", ")}`);
+  if (!own.length && !flag("list")) console.log("! no worlds file: showing seed palettes. Derive this project's own worlds first (styles.md).");
+  for (const n of names) console.log(`${n.padEnd(18)} ${WORLDS[n].label} — ${WORLDS[n].mood}${WORLDS[n].props ? ` · props: ${WORLDS[n].props}` : ""}`);
   if (flag("list")) return;
   const { canvas: CV, esbuild } = deps();
-  let at = Number(opt("at", "-1"));
-  const film = await loadScene(scenePath || path.join(SKILL_DIR, "examples", "style-sample-scene.ts"), esbuild, CV);
-  if (at < 0) at = scenePath ? film.SCRIPT[Math.min(1, film.SCRIPT.length - 1)].start + 2 : 5.5;
-  const st = film.STAGE;
+
+  let film = null, at = Number(opt("at", "-1")), mode = "card";
+  if (scenePath) {
+    film = await loadScene(scenePath, esbuild, CV);
+    mode = `frame of ${path.basename(path.dirname(path.resolve(scenePath)))}/${path.basename(scenePath)}`;
+    if (at < 0) { const a = film.SCRIPT[0], end = film.SCRIPT[1]?.start ?? film.TOTAL_DURATION; at = +(a.start + Math.min(end - a.start - 0.3, 4.5)).toFixed(2); }
+  } else if (sb) {
+    if (sb.issues.some((x) => x.sev === "error")) { report(lint(sb), opt("storyboard")); die("fix the storyboard errors first", 1); }
+    const tmp = mkdtempSync(path.join(tmpdir(), "v4r-board-"));
+    const r = spawnSync(process.execPath, [path.join(HERE, "video4repo.mjs"), "scaffold", opt("storyboard"), "--out", path.join(tmp, "film")], { encoding: "utf8" });
+    if (r.status !== 0) die(`✗ could not scaffold the storyboard:\n${r.stdout}${r.stderr}`, 1);
+    film = await loadScene(path.join(tmp, "film", "film.ts"), esbuild, CV);
+    const a = sb.acts[0], sh = a.shots[0];
+    if (at < 0) at = +Math.min(sh ? sh.b - 0.3 : a.len - 0.3, 5.5).toFixed(2);
+    mode = "act 01 scaffolded from the storyboard (panels show their described content; props not drawn yet)";
+  }
+  const st = film ? film.STAGE : { w: 1280, h: 760 };
   const TW = st.w >= st.h ? 640 : 360, TH = Math.round((TW * st.h) / st.w), GAP = 18, LAB = 46;
-  const cols = names.length <= 4 ? 2 : st.w >= st.h ? 3 : 4;
+  const cols = names.length <= 4 ? Math.min(names.length, 2) || 1 : st.w >= st.h ? 3 : 4;
   const rows = Math.ceil(names.length / cols);
-  const board = CV.createCanvas(cols * (TW + GAP) + GAP, rows * (TH + LAB + GAP) + GAP);
+  const board = CV.createCanvas(cols * (TW + GAP) + GAP, rows * (TH + LAB + GAP) + GAP + 30);
   const b = board.getContext("2d");
   b.fillStyle = "#26282c"; b.fillRect(0, 0, board.width, board.height);
+  b.fillStyle = "#aab1ba"; b.font = "14px sans-serif"; b.fillText(`worlds board · ${mode}`, GAP, 22);
+  const title = sb?.meta.project ? `${sb.meta.project}` : opt("title", "Headline in this world's type");
+  const sub = sb?.meta.pitch || "Body text in this world's type, with a real number: 11.1 ms";
   names.forEach((n, i) => {
-    const x = GAP + (i % cols) * (TW + GAP), y = GAP + Math.floor(i / cols) * (TH + LAB + GAP);
+    const x = GAP + (i % cols) * (TW + GAP), y = 30 + GAP + Math.floor(i / cols) * (TH + LAB + GAP);
     const tile = CV.createCanvas(TW, TH);
     const t = tile.getContext("2d");
-    applyStyle(film, n);
-    film.renderFrame(t, at, TW, TH, -1);
+    if (film) { applyStyle(film, n); film.renderFrame(t, at, TW, TH, -1); }
+    else { t.scale(TW / 1280, TH / 760); drawWorldCard(t, WORLDS[n], title, sub); }
     b.drawImage(tile, x, y);
-    b.fillStyle = "#fff"; b.font = "bold 17px sans-serif"; b.fillText(`${String.fromCharCode(65 + i)} · ${n} — ${STYLES[n].label}`, x, y + TH + 21);
-    b.fillStyle = "#aab1ba"; b.font = "14px sans-serif"; b.fillText(STYLES[n].mood, x, y + TH + 40, TW);
+    b.fillStyle = "#fff"; b.font = "bold 17px sans-serif"; b.fillText(`${String.fromCharCode(65 + i)} · ${WORLDS[n].label}`, x, y + TH + 21, TW);
+    b.fillStyle = "#aab1ba"; b.font = "14px sans-serif"; b.fillText(`${WORLDS[n].mood} · props: ${WORLDS[n].props || "-"}`, x, y + TH + 40, TW);
   });
-  const OUT = path.resolve(opt("out", "v4r-styles.png"));
+  const OUT = path.resolve(opt("out", "v4r-worlds.png"));
   writeFileSync(OUT, await board.encode("png"));
-  console.log(`✓ ${OUT} (${scenePath ? `frame t=${at}s of ${path.basename(scenePath)}` : "built-in style sample"})`);
+  console.log(`✓ ${OUT} (${mode})`);
 }
 
 // ---------------------------------------------------------------------------
@@ -1045,7 +1127,7 @@ button.on{background:var(--fg);color:var(--bg)}button.acc{border-color:currentCo
 }
 
 // ---------------------------------------------------------------------------
-VALUED = new Set(["--out", "--per-act", "--times", "--width", "--height", "--act", "--fps", "--gif-width", "--pick", "--title", "--at", "--only", "--step", "--max-still", "--motion-threshold", "--style", "--small", "--assets", "--site", "--trigger-label"]);
+VALUED = new Set(["--out", "--per-act", "--times", "--width", "--height", "--act", "--fps", "--gif-width", "--pick", "--worlds", "--storyboard", "--title", "--at", "--only", "--step", "--max-still", "--motion-threshold", "--style", "--small", "--assets", "--site", "--trigger-label"]);
 const target = rest.find((a, i) => !a.startsWith("--") && !(i > 0 && VALUED.has(rest[i - 1])));
 switch (cmd) {
   case "check": if (target && !/\.md$/i.test(target)) await cmdMotion(resolveScene(target)); else cmdCheck(target); break;
