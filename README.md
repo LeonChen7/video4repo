@@ -2,6 +2,8 @@
 
 Your repo deserves a trailer, not a README. Turn your repo into a 2D live video with vivid storyline in one-shot.
 
+> If `video4repo` helped your repo get a trailer, leave a ⭐ so others can find it.
+
 [![Six demo films](https://raw.githubusercontent.com/LeonChen7/video4repo/main/docs/og.png?v=2)](https://leonchen7.github.io/video4repo/)
 
 **[Watch the demo films →](https://leonchen7.github.io/video4repo/)** 
@@ -40,6 +42,7 @@ Then ask:
 | `v4r freeze <film> 01,02` | lock accepted acts |
 | `v4r frames <film>` · `v4r check <film>` | contact sheets · motion check |
 | `v4r bundle <film>` · `v4r export <film>` | HTML player · MP4 / GIF |
+
 
 ## License
 
