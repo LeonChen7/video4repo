@@ -2,7 +2,7 @@
 
 Your repo deserves a trailer, not a README. Turn your repo into a 2D live video with vivid storyline in one-shot.
 
-[![Six demo films](https://raw.githubusercontent.com/LeonChen7/video4repo/main/docs/og.png)](https://leonchen7.github.io/video4repo/)
+[![Six demo films](https://raw.githubusercontent.com/LeonChen7/video4repo/main/docs/og.png?v=2)](https://leonchen7.github.io/video4repo/)
 
 **[Watch the demo films →](https://leonchen7.github.io/video4repo/)** (interactive, ~40 KB each)  
 3 reference films (`reelzero`, `telegraph-rl`, `panflow`) + 3 made by an agent from a repo URL ([uv](https://leonchen7.github.io/video4repo/cases/uv.html), [faiss](https://leonchen7.github.io/video4repo/cases/faiss.html), [duckdb](https://leonchen7.github.io/video4repo/cases/duckdb.html)).
