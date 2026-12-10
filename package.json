@@ -1,0 +1,40 @@
+{
+  "name": "video4repo",
+  "version": "0.1.0",
+  "description": "Turn any repo into a short interactive film that introduces the project: storyboard lint, scene scaffold, headless QA frames, HTML / MP4 / GIF export. Also an agent skill (SKILL.md).",
+  "keywords": [
+    "agent-skill",
+    "claude-skill",
+    "video",
+    "canvas",
+    "portfolio",
+    "readme",
+    "demo"
+  ],
+  "license": "MIT",
+  "author": "Yiyu Chen",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LeonChen7/video4repo.git"
+  },
+  "homepage": "https://leonchen7.github.io/video4repo/",
+  "type": "module",
+  "bin": {
+    "v4r": "scripts/video4repo.mjs",
+    "video4repo": "scripts/video4repo.mjs"
+  },
+  "files": [
+    "SKILL.md",
+    "scripts",
+    "assets",
+    "references",
+    "examples"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "esbuild": "^0.28.2"
+  }
+}

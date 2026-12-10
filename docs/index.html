@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>video4repo</title>
+<meta name="description" content="Turn any repo into a 45-second interactive film. Story first, physical intuition, real data.">
+<meta property="og:title" content="video4repo">
+<meta property="og:description" content="Your repo deserves a trailer, not a README.">
+<meta property="og:image" content="https://leonchen7.github.io/video4repo/og.png">
+<meta property="og:url" content="https://leonchen7.github.io/video4repo/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --ink:#111; --mut:#777; --line:#e6e6e6; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; color: var(--ink); font: 14px/1.6 var(--mono); }
+  main { max-width: 860px; margin: 0 auto; padding: 64px 24px 80px; }
+  a { color: inherit; text-underline-offset: 3px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  header nav { color: var(--mut); display: flex; gap: 14px; }
+  .tag { color: var(--mut); margin: 4px 0 0; }
+  h2 { font-size: 12px; font-weight: 600; color: var(--mut); margin: 48px 0 14px; }
+  h2::before { content: "# "; }
+
+  /* architecture */
+  .arch { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--ink); }
+  .arch div { padding: 10px 12px 12px 0; position: relative; }
+  .arch div + div { padding-left: 12px; border-left: 1px solid var(--line); }
+  .arch b { display: block; font-weight: 600; }
+  .arch span { color: var(--mut); font-size: 12px; line-height: 1.45; display: block; margin-top: 2px; }
+  .arch i { font-style: normal; font-size: 11px; color: var(--mut); }
+  .inside { color: var(--mut); font-size: 12px; margin-top: 10px; }
+  .inside code { color: var(--ink); }
+  @media (max-width: 720px) { .arch { grid-template-columns: repeat(2, 1fr); } .arch div + div { border-left: 0; padding-left: 0; } .arch div { border-bottom: 1px solid var(--line); } }
+
+  /* films */
+  .film-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 8px; }
+  .film-head span { color: var(--mut); font-size: 12px; }
+  .frame { position: relative; width: 100%; aspect-ratio: 16 / 10; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: pointer; }
+  .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: currentColor; opacity: .5; }
+  .cap { font-size: 12.5px; margin: 8px 0 6px; min-height: 1.6em; }
+  .cap b { color: var(--mut); font-weight: 600; margin-right: 8px; }
+  .ctl { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .ctl div { display: flex; gap: 6px; flex-wrap: wrap; }
+  button { font: 12px var(--mono); color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+  button:hover { border-color: #aaa; }
+  button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button.acc { border-color: var(--ink); }
+  button[hidden] { display: none; }
+  details { border-top: 1px solid var(--line); padding: 10px 0; }
+  details:last-of-type { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "[+] "; color: var(--mut); white-space: pre; }
+  details[open] summary::before { content: "[−] "; }
+  summary strong { font-weight: 600; margin-right: auto; }
+  summary span { color: var(--mut); font-size: 12px; }
+  details .film { margin-top: 12px; margin-bottom: 6px; }
+  footer { margin-top: 56px; color: var(--mut); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>video4repo</h1>
+    <nav><a href="https://github.com/LeonChen7/video4repo">github</a><span>npx video4repo setup</span></nav>
+  </header>
+  <p class="tag">Your repo deserves a trailer, not a README.</p>
+
+  <h2>architecture</h2>
+  <div class="arch">
+    <div><i>01</i><b>intake</b><span>facts with file:line; UI screens, or logs &amp; benchmarks if there is no UI</span></div>
+    <div><i>02</i><b>story</b><span>one logline: pain → move → twist → payoff</span></div>
+    <div><i>03</i><b>style</b><span><code>v4r styles</code> renders a board to pick from</span></div>
+    <div><i>04</i><b>storyboard</b><span>what you see with captions muted; <code>v4r check</code> lints it</span></div>
+    <div><i>05</i><b>build</b><span><code>v4r scaffold</code>: one file per act, drawn from the reference films</span></div>
+    <div><i>06</i><b>ship</b><span><code>frames</code> · motion check · <code>bundle</code> html · <code>export</code> mp4/gif</span></div>
+  </div>
+  <p class="inside">inside: <code>SKILL.md</code> · <code>v4r</code> CLI · 2D canvas engine · 3 reference films · quality bar</p>
+
+  <h2>films</h2>
+  <div class="films">
+    <details open>
+      <summary><strong>reelzero</strong><span>product · 47 s</span></summary>
+      <div class="film" data-id="reelzero" data-create="createReelzeroScene" data-trigger="triggerBurst" data-trigger-label="burst 300" data-trigger-act="3" data-bg="#05070b" data-fg="#e9edf2"></div>
+    </details>
+    <details>
+      <summary><strong>telegraph-rl</strong><span>research · RL · 51 s</span></summary>
+      <div class="film" data-id="telegraph-rl" data-create="createTelegraphScene" data-trigger="triggerGlueGuard" data-trigger-label="glue_guard" data-trigger-act="2" data-bg="#f4ecdc" data-fg="#16181c"></div>
+    </details>
+    <details>
+      <summary><strong>panflow</strong><span>data infra · 65 s</span></summary>
+      <div class="film" data-id="panflow" data-create="createPanflowScene" data-trigger="triggerChaos" data-trigger-label="chaos drill" data-trigger-act="1" data-bg="#eef3f8" data-fg="#16181c"></div>
+    </details>
+  </div>
+
+  <footer>by <a href="https://leonchen7.github.io">Leon Chen</a> · live 2D canvas, ~40 KB per film</footer>
+</main>
+
+<script>
+(function () {
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function player(el) {
+    var id = el.dataset.id;
+    el.insertAdjacentHTML("beforeend",
+      '<div class="frame" style="background:' + el.dataset.bg + ';color:' + el.dataset.fg + '"><canvas aria-label="' + id + ' film"></canvas><div class="bar"></div></div>' +
+      '<p class="cap"></p><div class="ctl"><div class="acts"></div><div>' +
+      '<button class="acc trig" hidden>' + el.dataset.triggerLabel + '</button><button class="pp">pause</button><button class="rp">replay</button><button class="fs">fullscreen</button></div></div>');
+    var frame = el.querySelector(".frame"), canvas = el.querySelector("canvas"), bar = el.querySelector(".bar");
+    var cap = el.querySelector(".cap"), actsEl = el.querySelector(".acts"), trig = el.querySelector(".trig"), pp = el.querySelector(".pp");
+    var d = el.closest("details"), ctrl = null, playing = !reduce, visible = false, open = d ? d.open : true, btns = [];
+    for (var i = 0; i < 5; i++) (function (k) {
+      var b = document.createElement("button"); b.textContent = "0" + (k + 1);
+      b.onclick = function () { if (ctrl) ctrl.setAct(k); }; actsEl.appendChild(b); btns.push(b);
+    })(i);
+    function sync() { if (ctrl) ctrl.setPlaying(playing && visible && open); pp.textContent = playing ? "pause" : "play"; }
+    function start() {
+      if (ctrl || el.dataset.loading) return;
+      el.dataset.loading = "1";
+      var s = document.createElement("script");
+      s.src = "films/" + id + ".js";
+      s.onload = function () {
+        ctrl = window["FILM_" + id.replace(/-/g, "_")][el.dataset.create](canvas, {
+          onActChange: function (a) { btns.forEach(function (b, k) { b.className = k === a ? "on" : ""; }); trig.hidden = a !== Number(el.dataset.triggerAct); },
+          onFrame: function (f) {
+            bar.style.width = (f.progress * 100).toFixed(2) + "%";
+            var t = "<b>0" + (f.act + 1) + "</b>" + String(f.caption).replace(/</g, "&lt;");
+            if (cap.innerHTML !== t) cap.innerHTML = t;
+          }
+        });
+        sync();
+      };
+      document.body.appendChild(s);
+    }
+    pp.onclick = function () { playing = !playing; sync(); };
+    frame.onclick = pp.onclick;
+    el.querySelector(".rp").onclick = function () { if (ctrl) { playing = true; ctrl.replay(); sync(); } };
+    trig.onclick = function () { if (ctrl) { playing = true; ctrl[el.dataset.trigger](); sync(); } };
+    el.querySelector(".fs").onclick = function () { (frame.requestFullscreen || frame.webkitRequestFullscreen || function () {}).call(frame); };
+    new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible && open) start(); sync(); }, { rootMargin: "150px 0px" }).observe(frame);
+    if (d) d.addEventListener("toggle", function () {
+      open = d.open;
+      if (open) { document.querySelectorAll("details[open]").forEach(function (o) { if (o !== d) o.open = false; }); start(); }
+      sync();
+    });
+  }
+  document.querySelectorAll(".film").forEach(player);
+})();
+</script>
+</body>
+</html>

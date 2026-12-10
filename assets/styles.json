@@ -1,0 +1,82 @@
+{
+  "letterpress": {
+    "label": "Letterpress office",
+    "mood": "sunlit paper, ink, brass; warm and tactile",
+    "tone": "light",
+    "bg": { "inner": "#f7f1e3", "outer": "#eae0cb" },
+    "colors": { "ink": "#1e1914", "muted": "#625341", "rule": "#cbbda4", "paper": "#fcf8ef", "good": "#1b6b58", "bad": "#b83726", "accent": "#a9721b", "info": "#26538d" },
+    "fonts": { "head": "Georgia, 'Times New Roman', serif", "body": "system-ui, -apple-system, 'Segoe UI', sans-serif", "mono": "ui-monospace, Menlo, 'Courier New', monospace" },
+    "props": "clippings, stamps, brass instruments, ledgers, ticker tape, rulers",
+    "fits": "text / NLP / research with a 'message' or 'document' theme"
+  },
+  "glacier": {
+    "label": "Glacial blueprint",
+    "mood": "cool daylight, ice, navy ink, a gold accent",
+    "tone": "cool",
+    "bg": { "inner": "#f5f8fc", "outer": "#e3ebf4" },
+    "colors": { "ink": "#102438", "muted": "#4b6178", "rule": "#c9d6e3", "paper": "#ffffff", "good": "#167c5a", "bad": "#c7342b", "accent": "#c97b10", "info": "#0c718c" },
+    "fonts": { "head": "Georgia, 'Times New Roman', serif", "body": "system-ui, -apple-system, 'Segoe UI', sans-serif", "mono": "ui-monospace, Menlo, 'Courier New', monospace" },
+    "props": "rivers, sluices, ice blocks, gauges, clocks, drawers, gears, gold",
+    "fits": "data / infra / observability / pipelines"
+  },
+  "product-dark": {
+    "label": "Product night",
+    "mood": "the app itself on a dark stage, signal colours by meaning",
+    "tone": "dark",
+    "bg": { "inner": "#0b0f14", "outer": "#05070b" },
+    "colors": { "ink": "#eef2f6", "muted": "#8a96a3", "rule": "#243040", "paper": "#121821", "good": "#3ddc97", "bad": "#ff4d4f", "accent": "#3dd9eb", "info": "#a78bfa" },
+    "fonts": { "head": "system-ui, -apple-system, 'Segoe UI', sans-serif", "body": "system-ui, -apple-system, 'Segoe UI', sans-serif", "mono": "ui-monospace, Menlo, monospace" },
+    "props": "real screens, X-ray layers, beams, shields, conveyor belts, leaderboards",
+    "fits": "finished apps and products with a real UI"
+  },
+  "editorial": {
+    "label": "Editorial mono",
+    "mood": "white page, black type, one accent; quiet and exact",
+    "tone": "light",
+    "bg": { "inner": "#ffffff", "outer": "#f3f3f1" },
+    "colors": { "ink": "#111111", "muted": "#6b6b6b", "rule": "#dedede", "paper": "#ffffff", "good": "#1f7a4d", "bad": "#d13b2f", "accent": "#2f5bea", "info": "#111111" },
+    "fonts": { "head": "Georgia, 'Times New Roman', serif", "body": "'Helvetica Neue', Helvetica, Arial, sans-serif", "mono": "ui-monospace, Menlo, monospace" },
+    "props": "diagrams drawn as objects: scales, sieves, doors, magnifiers, annotations",
+    "fits": "minimal personal sites; libraries; algorithms"
+  },
+  "riso": {
+    "label": "Risograph zine",
+    "mood": "two-ink print, pink and blue on cream, slightly playful",
+    "tone": "light",
+    "bg": { "inner": "#fbf5ea", "outer": "#f1e6d2" },
+    "colors": { "ink": "#1d2a6b", "muted": "#5a5f86", "rule": "#e3cfc0", "paper": "#fffaf2", "good": "#0a8f7a", "bad": "#ff4f79", "accent": "#ff4f79", "info": "#2f5bea" },
+    "fonts": { "head": "'Trebuchet MS', 'Avenir Next', sans-serif", "body": "'Avenir Next', system-ui, sans-serif", "mono": "'Courier New', ui-monospace, monospace" },
+    "props": "cut-paper shapes, stickers, arrows, little characters, postcards",
+    "fits": "consumer apps, community / social tools, side projects"
+  },
+  "chalk": {
+    "label": "Chalkboard lecture",
+    "mood": "green board, chalk white and yellow; a teacher explaining",
+    "tone": "dark",
+    "bg": { "inner": "#24423a", "outer": "#16302a" },
+    "colors": { "ink": "#f4f1e8", "muted": "#b9c9bf", "rule": "#4f6f64", "paper": "#2c4d44", "good": "#9be37f", "bad": "#ff8a7a", "accent": "#ffd65a", "info": "#8fd3ff" },
+    "fonts": { "head": "'Trebuchet MS', 'Avenir Next', sans-serif", "body": "'Trebuchet MS', system-ui, sans-serif", "mono": "ui-monospace, Menlo, monospace" },
+    "props": "hand-drawn axes, balls on slopes, balances, pulleys, worked equations",
+    "fits": "ML / RL / math-heavy research, optimization, theory"
+  },
+  "lab": {
+    "label": "Clean lab bench",
+    "mood": "white bench, teal instruments, precise and calm",
+    "tone": "light",
+    "bg": { "inner": "#fbfdfd", "outer": "#e8f1f1" },
+    "colors": { "ink": "#0f2a2e", "muted": "#557073", "rule": "#cfe0e0", "paper": "#ffffff", "good": "#0e8a73", "bad": "#d9473b", "accent": "#0e9fb3", "info": "#6a5acd" },
+    "fonts": { "head": "'Avenir Next', system-ui, sans-serif", "body": "system-ui, -apple-system, sans-serif", "mono": "ui-monospace, Menlo, monospace" },
+    "props": "beakers, pipettes, petri dishes, scales, microscopes, sample trays",
+    "fits": "experiments, benchmarks, evaluation, bio / health / science"
+  },
+  "arcade": {
+    "label": "Arcade cabinet",
+    "mood": "deep navy, neon cyan and amber, pixel-crisp",
+    "tone": "dark",
+    "bg": { "inner": "#141a3a", "outer": "#0a0e24" },
+    "colors": { "ink": "#f2f5ff", "muted": "#9aa3c7", "rule": "#2b3466", "paper": "#1a2150", "good": "#5dff9a", "bad": "#ff5c7a", "accent": "#ffc23d", "info": "#3de8ff" },
+    "fonts": { "head": "'Courier New', ui-monospace, monospace", "body": "system-ui, sans-serif", "mono": "'Courier New', ui-monospace, monospace" },
+    "props": "levels, health bars, coins, score boards, mazes, power-ups",
+    "fits": "games, agents in environments, devtools, CLIs"
+  }
+}
