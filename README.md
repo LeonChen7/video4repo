@@ -2,9 +2,9 @@
 
 Your repo deserves a trailer, not a README.
 
-[![Three demo films](docs/og.png)](https://leonchen7.github.io/video4repo/)
+[![Three demo films](https://raw.githubusercontent.com/LeonChen7/video4repo/main/docs/og.png)](https://leonchen7.github.io/video4repo/)
 
-**[Watch the demo films →](https://leonchen7.github.io/projects)**
+**[Watch the demo films →](https://leonchen7.github.io/video4repo/)** (interactive, ~40 KB each)
 
 An agent skill + CLI that turns any project into a 45-second interactive film:
 

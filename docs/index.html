@@ -39,6 +39,7 @@
   .film-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 8px; }
   .film-head span { color: var(--mut); font-size: 12px; }
   .frame { position: relative; width: 100%; aspect-ratio: 16 / 10; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: pointer; }
+  .cases iframe { display: block; width: 100%; border: 0; margin-top: 10px; }
   .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: currentColor; opacity: .5; }
   .cap { font-size: 12.5px; margin: 8px 0 6px; min-height: 1.6em; }
@@ -97,6 +98,20 @@
     </details>
   </div>
 
+  <h2>made by an agent</h2>
+  <p class="tag" style="margin:-6px 0 12px">Codex + video4repo, from a repo URL: one prompt, one storyboard approval each.</p>
+  <div class="cases">
+    <details data-src="cases/uv.html">
+      <summary><strong>uv</strong><span>astral-sh/uv · tool · 48 s</span></summary>
+    </details>
+    <details data-src="cases/faiss.html">
+      <summary><strong>faiss</strong><span>facebookresearch/faiss · library · 48 s</span></summary>
+    </details>
+    <details data-src="cases/duckdb.html">
+      <summary><strong>duckdb</strong><span>duckdb/duckdb · database · 48 s</span></summary>
+    </details>
+  </div>
+
   <footer>by <a href="https://leonchen7.github.io">Leon Chen</a> · live 2D canvas, ~40 KB per film</footer>
 </main>
 
@@ -148,6 +163,23 @@
     });
   }
   document.querySelectorAll(".film").forEach(player);
+  document.querySelectorAll(".cases details").forEach(function (d) {
+    d.addEventListener("toggle", function () {
+      var f = d.querySelector("iframe");
+      if (d.open && !f) {
+        f = document.createElement("iframe");
+        f.src = d.dataset.src; f.loading = "lazy"; f.title = d.querySelector("strong").textContent + " film";
+        var fit = function () {
+          var h = 0;
+          try { h = f.contentDocument.documentElement.scrollHeight; } catch (e) {}
+          f.style.height = (h || Math.round(f.clientWidth * 0.6 + 110)) + "px";
+        };
+        f.onload = fit; window.addEventListener("resize", fit);
+        d.appendChild(f); fit();
+      }
+      if (!d.open && f) f.remove();
+    });
+  });
 })();
 </script>
 </body>
