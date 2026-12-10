@@ -1,6 +1,6 @@
 # video4repo
 
-Your repo deserves a trailer, not a README.
+Your repo deserves a trailer, not a README. Turn your repo in to a 2d live video with vivid storyline in one-shot.
 
 [![Three demo films](docs/og.png)](https://leonchen7.github.io/video4repo/)
 
