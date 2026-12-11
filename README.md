@@ -43,6 +43,10 @@ Then ask:
 | `v4r frames <film>` · `v4r check <film>` | contact sheets · motion check |
 | `v4r bundle <film>` · `v4r export <film>` | HTML player · MP4 / GIF |
 
+## TODO
+
+- [ ] **Voiceover / TTS component** — add narration and audio sync support for generated films
+
 
 ## License
 
