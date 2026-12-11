@@ -29,11 +29,15 @@ Three things decide quality, in this order:
 
 ## The bar
 
-`examples/films/` holds the three original films (reelzero — product,
+`examples/films/` holds the three reference films (reelzero — product,
 telegraph-rl — research/RL, panflow — data infra): full source and a contact
 sheet each (`*-sheet.jpg`, 3 frames per act). **Open the three sheets before
 the first storyboard of a session.** Every film you make should hold up next
-to them. `references/technique-index.md` maps each technique (a sluice that
+to them. `examples/films/v1/` keeps their first, denser versions as a prop
+library; take pacing from the current ones (one focal action per beat). Each
+reference file exports the v4r film contract (`export const film`), so
+`v4r frames / check / bundle examples/films/<x>-scene.ts` work on them: run
+your own film through the same checks and compare. `references/technique-index.md` maps each technique (a sluice that
 filters, a gold pan, a punched tape that collapses, a rate-limit barrier, a
 real app rebuilt in canvas…) to the exact line range to read and adapt.
 
@@ -84,10 +88,11 @@ each shell call is fresh, so don't rely on shell variables between calls.
 | `v4r check <sb.md>` | lint the storyboard: every error has `L<line>` + a correct example |
 | `v4r check <film-folder>` | motion check: renders the film every 0.1 s and flags still stretches ≥ 2 s (static slides) and empty frames, per act |
 | `v4r table <sb.md>` | the review table for the user (story, what you see, props, numbers, captions) |
+| `v4r verify <sb.md> --repo <dir>[,<dir>] --film <film> [--lock]` | every on-screen number found in the line it cites; unregistered numbers in the film warn; `planned` results on screen fail; `--lock` makes `bundle`/`export` warn when a cited source changes |
 | `v4r styles --worlds <file>` · `--storyboard <sb.md>` · `<film> --worlds <file>` | board of **this project's own worlds**, always from the project itself: palette & type cards (before a storyboard) · act 01 scaffolded from the storyboard · a real frame of the film. `--list` prints the seed palettes |
 | `v4r scaffold <sb.md> --out <dir>/<id>` | film folder: `film.ts` (generated dispatcher: timings, captions, trigger — rewritten every run) · `theme.ts` (stage, style, screenshots — created once) · `acts/actNN.ts` (one file per act, laid out with the frame grammar — **never overwritten**; `--only 03 --force` regenerates one, keeping `.bak`) · its own `hook-engine.ts` |
 | `v4r freeze <film-folder> 01,02` · `thaw` · `restore` | lock accepted acts: read-only + `// @v4r-frozen` marker line + content hash + snapshot. `check`/`frames` warn and `bundle`/`export` refuse if a frozen act changed; `restore` puts the accepted version back; `freeze` with no list shows status |
-| `v4r frames <film-folder> [--act 03 \| --times 1,4.5 \| --per-act 3] [--inline] [--trigger]` | contact-sheet PNG + automatic checks (text outside the safe area, long captions, render errors, missing assets) |
+| `v4r frames <film-folder> [--act 03 \| --times 1,4.5 \| --per-act 3] [--inline] [--trigger]` | contact-sheet PNG + automatic checks (text outside the safe area, long captions, render errors, missing assets; with `--inline`, the share of text under 14 px per act) |
 | `v4r bundle <film-folder> --out <id>.html [--inline-assets] [--trigger-label x]` | one self-contained HTML player for any site / iframe |
 | `v4r export <film-folder> --out <id>.mp4 [--gif] [--no-captions]` | MP4 with captions burned in, optional README GIF (needs ffmpeg) |
 | `v4r setup` | once: render deps (`@napi-rs/canvas`, `esbuild` → `~/.cache/video4repo`) + the `v4r` command on PATH (`--no-link` to skip) |
@@ -135,15 +140,18 @@ Keep a task list. Stop at each bar.
 5. **Storyboard** (`references/storyboard-format.md`). Write
    `v4r-notes/<id>.storyboard.md`. For every act, design the metaphor with
    `physical-intuition.md` and write its `see:` line first; then per shot the
-   frame: hook `headline`, `sub`, `status` states, `layout` + `panel`s with
-   their real content, `takeaway` (`frame-anatomy.md`). Model it on the
-   example storyboard, which describes the shipped telegraph-rl film.
-   Run `v4r check` until clean. Then the checks a linter can't do: would the
+   frame: hook `headline`, `sub`, and `layout: focus` with one hero object
+   for inline embeds, or `status` states, panels and `takeaway` for
+   full-width players (`frame-anatomy.md`). Model it on the example
+   storyboard, which describes the shipped telegraph-rl film. Every number
+   cites its source line; results not measured yet are `planned`.
+   Run `v4r check` and `v4r verify` until clean. Then the checks a linter can't do: would the
    `see:` line be true of the picture? Is any example an outsider trap? Show
    `v4r table` and wait for a yes. No scene code before it.
 6. **Build.** `v4r scaffold --out <site>/…/scenes/<id>` makes the film folder
-   and lays out every frame (header band, status pill, panels with ghost
-   reveals, footer, shot transitions, poster); every panel starts as a
+   and lays out every frame (focus: headline, sub and one hero rect, with an
+   `appWindow` hint; panel layouts: header band, status pill, panels with ghost
+   reveals, footer; plus shot transitions and the poster); every panel starts as a
    `sketch()` showing its storyboard description. **One act = one file**
    (`acts/actNN.ts`): open and edit only the act you are working on; never
    touch `film.ts` by hand (timing changes go through the storyboard +
@@ -158,7 +166,8 @@ Keep a task list. Stop at each bar.
    one file at a time.
    Compact pattern reference: `examples/style-sample-scene.ts`.
 7. **QA.** `v4r check <film-folder>` (motion: no static stretch ≥ 2 s, no
-   empty frame); `v4r frames <film-folder> --per-act 3 --inline` (and
+   empty frame); `v4r verify <sb.md> --film <film-folder> --lock` (numbers);
+   `v4r frames <film-folder> --per-act 3 --inline` (and
    `--trigger`), viewed beside an original sheet; then the checklist at the
    end of `quality-bar.md`, starting with the mute test. Run the motion check
    after every act too, not only at the end.

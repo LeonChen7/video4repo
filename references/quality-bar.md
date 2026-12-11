@@ -107,13 +107,26 @@ reports it. Everything else you check by looking at the contact sheet.
 19a. **The bar is the three original films.** Their sheets are in
     `examples/films/*-sheet.jpg`. Put your contact sheet next to one of them;
     if yours looks emptier, flatter or more generic, it is not done.
-19b. **Same grammar.** Header band (chapter, hook headline, specific subhead,
-    a status pill that changes), 1–4 labelled paper panels, footer takeaway.
-    `frame-anatomy.md`.
-19c. **Dense with real content.** Every panel holds the project's actual
-    words, code, prompts, rows and numbers plus one prop doing the
-    mechanism. No empty boxes, no lorem, no placeholder labels after the shot
-    settles. 3–6 information blocks per frame.
+19b. **Grammar fits the embed width.** `[frames --inline]` Inline embeds (site
+    cards, README GIFs, ≤ ~600 px) use focus frames: one headline, one sub,
+    one hero object, text ≥ 14 logical px. Full-width players may use panel
+    frames: header band, status pill that changes, 1–4 labelled panels,
+    footer. `frame-anatomy.md`. `v4r frames --inline` prints the share of text
+    under 14 px per act and warns above 40%.
+    [The panel-grammar films read as a wall of 5 px labels in the 468 px site
+    card; the v2 rewrites with one focal action per beat fixed it.]
+19c. **Real content, sized for its width.** Everything on screen is the
+    project's actual words, code, prompts, rows and numbers, with one prop
+    doing the mechanism. No empty boxes, no lorem, no placeholder labels after
+    the shot settles. Panel frames: 3–6 information blocks. Focus frames: one
+    block; a second idea gets its own shot.
+19f. **Numbers are checked, not trusted.** `[verify]` `v4r verify <sb.md>
+    --film <film>` finds every on-screen number in the line it cites, flags
+    numbers in the film's strings that no `number:` line registers, and fails
+    when a `planned` (not yet measured) result is on screen. `--lock` records
+    the cited lines; `bundle`/`export` warn when they change after that.
+    [Two of the three previews showed numbers from before the experiments had
+    finished; the blog had the real ones.]
 19d. **State changes are visible everywhere at once:** the prop, the pill,
     the panel tone, the footer colour.
 19e. **Ghost what's coming.** Later panels sit at ~28% before they reveal,

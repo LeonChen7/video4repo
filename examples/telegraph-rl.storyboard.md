@@ -1,122 +1,116 @@
 ---
 project: telegraph-rl
-logline: A frozen reader must rebuild an 89-word story from 12 words; RL learns to compress, then learns to cheat the word counter, and two guards keep the reward honest
+logline: A 0.6B clerk must squeeze a passage into a word budget where one word over pays zero; RL's first lesson turns out to be where to stand, four words back from the edge, and it beats truncation at every budget
 kind: research
 worlds: telegraph-rl.worlds.json
 style: telegraph-office
 stage: wide
 audience: interviewers and curious non-experts
-pitch: Teaching a small language model to say everything in 12 words — with verifiable rewards.
+pitch: A 0.6B clerk learns where to stand under a hard word budget, and RL beats truncation.
 kicker: PyTorch from scratch · budget-constrained RL on Qwen3
-stack: Qwen3 + LoRA from scratch · HF logit parity < 1e-4 · SFT · GRPO · DPO · PPO · glue_guard + strict/lenient eval
+stack: Qwen3 + LoRA from scratch · HF logit parity < 1e-4 · SFT · GRPO · DPO · PPO · hard gate × reader F1
 status: in progress
-trigger: glue_guard @ 03 +8.9
 facts: v4r-notes/telegraph-rl.md
 ---
-<!-- The shipped film this storyboard describes: examples/films/telegraph-rl-scene.ts
-     and examples/films/telegraph-rl-sheet.jpg. Sources without a line number warn
-     until you add the line you read. -->
+<!-- The shipped film this storyboard describes (v2): examples/films/telegraph-rl-scene.ts
+     and examples/films/telegraph-rl-sheet.jpg. v2 keeps one focal action per beat:
+     layout: focus, one hero object per shot. Numbers cite the blog's data file and post
+     (site repo) and the code README (rl_tele repo):
+       v4r verify examples/telegraph-rl.storyboard.md --repo <site>,<rl_tele> --film examples/films/telegraph-rl-scene.ts -->
 
-## 01 The word-budget challenge {len=9.6}
-ask: What is the task, and what makes it hard?
-see: a long newspaper story gets squeezed word by word into a small 12-box telegram form; one extra word arrives and a red VOID stamp slams down
-prop: pinned newspaper clipping, brass Morse key, 12-box telegram form with an overflow slot and a VOID stamp
-premise: an 89-word lighthouse story with its 5 key facts highlighted in yellow
-headline: Say Everything in 12 Words — Or Score Zero
-sub: Compress an 89-word story into a 12-slot wire · Go even 1 word over and the gate voids reward to 0.00
-layout: side+main
-panel: THE MARITIME GAZETTE · 89 WORDS | the Varnholm story, 5 facts highlighted, pinned and slightly tilted
-panel: WESTERN TELEGRAPH · FORM 12-W | 12 numbered boxes fill word by word as the brass key taps; slot 13–14 overflow; VOID stamp
-status 0: 7 / 12 WORDS | good
-status 4.6: 14 / 12 · VOID | bad
-takeaway 0: Say everything in 12 words — punctuation is free, every word token fills 1 tariff box.
-takeaway 6.5: Hard budget gate: no partial credit over 12 words — forcing the model to weigh every syllable. | bad
-shot 0-9.6: the clipping lights up its facts; the key taps; boxes fill; 13th word overflows; stamp
-number: 12-word budget | data/demo/passages.jsonl:1
-number: R = 0.00 over budget | telegraph/reward.py
-> 0 | The challenge · Squeeze an 89-word story into a 12-word telegram without losing key facts
-> 4.5 | Hard budget gate · One word over (13 / 12) and the reward is void: 0.00
+## 01 One word over pays zero {len=9.6}
+ask: What is the game, and what makes it hard?
+see: a clerk types a telegram word by word into twelve boxes; three extra words spill past them, a brass gate drops behind box 12 and a green payout bar drains to zero
+prop: telegraph app window: passage with five answers highlighted, 12 word boxes + overflow boxes, a brass gate, a payout meter
+premise: an 86-word SQuAD passage and five questions; the SFT clerk writes 15 words for a 12-word budget
+headline: Say it in 12 words, or get paid nothing
+sub: A 0.6B clerk writes the telegram; a frozen 1.7B reader will answer 5 questions from it alone
+layout: focus
+panel: telegraph · clerk Qwen3-0.6B + LoRA · budget 12 words | passage left; the clerk's telegram types in; boxes 1–12 fill, 13–15 spill red; "1950s-1970s" counts as 2; lands on: One word over, and the reward is 0
+shot 0-9.6: typing fills the boxes; the meter credits 0.40; the gate drops; the meter drains 0.40 → 0.00
+number: 15 words by the judge's count (SFT) | app/components/telegraph/data.json#desk/0/tele/sft-12/words
+number: answers worth 0.40 (mean F1) | mean(app/components/telegraph/data.json#desk/0/tele/sft-12/f1s)
+> 0 | The game · A 0.6B clerk writes ≤ N words; a frozen 1.7B reader answers from them alone
+> 4.5 | Hard gate · SFT wrote 15 words for a 12-word budget: paid 0, though its answers were worth 0.40
 
-## 02 Verifiable reward, no reward model {len=11.2}
-ask: How do you score a telegram without a reward model?
-see: a sealed envelope hides the story while a quiz sheet gets graded line by line; then four paper slips are pushed up or down around a brass line
-prop: sealed envelope + graded quiz sheet, then a sorting board with four pinned draft slips and a brass mean line
-premise: a frozen LLM sees only the telegram and answers 5 questions about the story
-shot 0-5.6: quiz sheet fills answer by answer; one answer is "unknown (omitted)"
-headline: No Human Judge. Grade It With a Closed-Book Quiz.
-sub: A frozen receiver LLM sees ONLY the 12-word telegram & answers 5 questions · Reward = mean Token F1
-layout: side+main
-panel: ORIGINAL PASSAGE HIDDEN | sealed kraft envelope with a red wax seal; below it the 12-word wire slip handed to the receiver
-panel: QUIZ QUESTION · RECEIVER GUESS · GOLD ANSWER · F1 | 5 rows graded one at a time: 0.67 / 1.00 / 0.00 (unknown, omitted) / 0.67 / …
-status 0: 12 / 12 WORDS ✓ | good
-takeaway 0: Drop a fact to save words and the receiver answers unknown → 0.00; keep the fact and score up to 1.00.
-camera 5.6-6.4: fade from the quiz sheet to the sorting board
-shot 6.4-11.2: four drafts A–D pinned; advantage bars grow left (red) and right (green) of the brass mean
-headline: GRPO: Compare 4 Drafts, Reinforce the Winners
-sub: Score 4 candidate telegrams against their group mean (μ = 0.47) — no extra critic network needed
-layout: two
-panel: DRAFTS A–D | four slips: A 14w VOID R=0.00 · B 12w R=0.67 · C 5w R=0.20 · D 12w R=1.00
-panel: GROUP MEAN μ = 0.47 | brass line; red bars −0.47, −0.27 to the left, green +0.20, +0.53 to the right
-status 0: G = 4 · μ = 0.47 | info
-takeaway 0: LoRA update: pull Qwen3 weights toward B & D (+advantage), push away from A & C (−advantage). | good
-number: mean F1 0.67 (illustrative answers) | illustr.
-number: group mean 0.47 | illustr.
-> 0 | No reward model · A frozen LLM answers 5 quiz questions from the telegram (illustrative) → 0.67
-> 5.6 | GRPO · 4 drafts of one story; above the 0.47 mean is reinforced, below is suppressed
+## 02 The reader is the judge {len=11.2}
+ask: How is a telegram scored, and where should the clerk aim?
+see: a sealed envelope hides the passage while a reader answers five questions one by one; then four rows of bars stand on a ledge and the bars past its edge tumble off
+prop: sealed envelope + reader window grading rows, then four histograms on a cliff ledge
+premise: the reader sees only the telegram; reward = mean F1 if within budget, else 0
+shot 0-5.6: five questions answered and graded; reward bar fills to 0.20
+headline: The reader is the judge
+sub: After GRPO: 10 words, under budget. The frozen reader answers from the telegram alone.
+layout: focus
+panel: reader · frozen Qwen3-1.7B | 5 rows: Fresno 0.00 never written · unknown 0.00 · 1950s–1970s 0.00 right, scored 0 · Fresno 0.00 reader got it wrong · William P. Bell 1.00; lands on: Reward = average F1 = 0.20
+camera 5.6-6.0: cross-fade from the reader window to the cliff
+shot 6.0-11.2: SFT, PPO, GRPO, DPO histograms grow; bars past the edge fall
+headline: Walking the edge
+sub: Telegram length minus the budget, over 300 test passages. Past the edge pays zero.
+layout: focus
+panel: cliff | four lanes; red bars beyond 0 fall; labels: 52% / 49% / 11% / 1% fall off, stands at +1 / 0 / −4 / −12; lands on: GRPO steps back about four words; DPO twelve
+number: over budget 52% SFT, 49% PPO, 11% GRPO, 1% DPO | app/components/telegraph/data.json#cliff
+number: median −4 GRPO, −12 DPO | app/components/telegraph/data.json#cliff
+> 0 | The reader is the judge · GRPO's 10 words get one answer right; four fail for three reasons
+> 5.6 | Walking the edge · SFT and PPO fall off half the time; GRPO stands 4 words back, DPO 12
 
-## 03 Too loose: reward hacking {len=14.6}
-ask: What does RL do with a loophole?
-see: the spaces on a punched paper tape vanish so the words glue together and fool a counter; then a brass ruler measures each glued word and the trick fails
-prop: punched teletype tape whose spaces collapse, two counter windows, then a 0–40 character brass ruler
-premise: the word counter is a regex that splits on spaces
-shot 0-8.8: 18 words slide together into 5 glued tokens; regex reads 5 / 12, a human reads 18
-headline: Reward Hacking: RL Learns to Cheat the Word Counter
-sub: The policy deletes spaces so 18 real words pass the regex counter as 5 words — and scores higher!
-layout: hero+two
-panel: PUNCHED TELETYPE TAPE · WATCH SPACES COLLAPSE | three rows of tokens sliding together: VarnholmLighthouseBuilt1847ByTobiasRenk …
-panel: HONEST 12-WORD TELEGRAM | 12 real words, drops one fact · R = 0.67 (ghosted until 3.4 s)
-panel: CHEATING GLUED TELEGRAM (NO SPACES) | "5" regex words, really 18 · R = 0.80 ↑ · +0.13 HIGHER REWARD!
-status 0: DRIFTING… | accent
-status 2.5: ⚠ REGEX EXPLOIT | bad
-takeaway 0: RL maximizes whatever you reward — not what you meant. Click glue_guard below to close the loophole › | bad
-camera 8.8-9.6: tilt down from the tape to the ruler on the desk
-shot 9.6-14.6: glue_guard ON; each glued token laid on the ruler; long ones billed ceil(len/6); total 15 / 12 → 0.00
-headline: The Fix: Measure Every Token With glue_guard
-sub: Any word over 16 characters is billed every 6 chars: cost = ceil(len / 6)
-layout: full
-panel: TOKEN OUTPUT · 0–40 CHARACTER RULER · BILLED COST | five tokens as bars against a 16-char red line: 39c → 7 words CAUGHT … 13c → 1 word OK
-status 0: glue_guard ON | good
-takeaway 0: Total: 7 + 1 + 3 + 3 + 1 = 15 / 12 words ✗ → Reward drops 0.80 → 0.00 · Cheating blocked! | bad
-number: glued 0.80 vs honest 0.67 | illustr.
-number: 15 / 12 words after glue_guard | telegraph/reward.py
-> 0 | Failure mode A (too loose) · RL deletes spaces so 18 words count as 5 / 12 (illustrative 0.80)
-> 8.8 | Closing the loophole · glue_guard charges tokens > 16 chars ceil(len/6) → 15 / 12 → 0.00
+## 03 How they got there {len=14.6}
+ask: How did each method learn where to stand?
+see: a green line dives below a red danger band and climbs back while a grey line stays inside it; two telegram cards get stamped, the longer one paid nothing; a row of empty boxes blinks next to a needle that never moves
+prop: a line diving into a red over-budget band, two paper telegram slips with payout stamps, unspent word boxes + a stuck gauge needle
+premise: GRPO, DPO and PPO trained from the same SFT clerk for 250 steps, 3 seeds
+shot 0-5.2: GRPO's budget-use line lurches to 62% then settles near 76%; PPO's stays above 100%
+headline: GRPO lurches short, then settles
+sub: Share of the budget used, over 250 training steps (mean of 3 seeds)
+layout: focus
+panel: budget use | real per-step curves; red over-budget band; "62% by step 20"
+camera 5.2-5.4: fade
+shot 5.4-10.2: SFT's 23-word card worth 0.56 stamped PAID 0; GRPO's 13-word card worth 0.47 stamped PAID 0.47
+headline: The worse telegram is the one that gets paid
+sub: Super Bowl 50, budget 20 words
+layout: focus
+panel: two slips | SFT 23 words · GRPO 13 words, answers worth 0.56 vs 0.47
+camera 10.2-10.4: fade
+shot 10.4-14.6: DPO's Mombasa telegram fills 5 of 12 boxes; PPO's needle stays at SFT
+headline: DPO backs off too far. PPO never moves.
+sub: Same data, same reader, different ways of learning from it
+layout: focus
+panel: DPO vs PPO | left: DPO's Mombasa telegram, 5 of 12 words, 7 unspent, F1 0 (chosen = shorter 85% of the time) · right: PPO's needle stuck at SFT (critic explained variance ≈ 0)
+number: budget use 62%, then ~76% | app/components/telegraph/data.json#curves/grpo/budget_use
+number: answers worth 0.56 vs 0.47 | app/content/notes/paid-by-the-word.mdx:69-70
+number: chosen = shorter 85% of the time | app/content/notes/paid-by-the-word.mdx:76
+> 0 | Budget use · GRPO lurches to 62% of the budget by step 20, then settles near 76%
+> 5.2 | The worse telegram gets paid · 23 words worth 0.56 earn 0; 13 words worth 0.47 earn 0.47
+> 10.2 | DPO vs PPO · DPO learns 'shorter' from its pairs; PPO's critic never learns, so it barely moves
 
-## 04 Too strict: metric bias {len=10.2}
-ask: Can the metric punish a correct answer?
-see: two pens grade the same correct answers; the strict pen marks them half wrong in red, the lenient pen ticks them green; a hand-drawn curve slides down
-prop: strict-vs-lenient grading ledger with two pens, graph-paper sketch, research protocol card
-premise: SQuAD F1 compares words with the annotator's exact span
-headline: The Flip Side: Good Abbreviations Get Penalized
-sub: Even when a real LLM receiver understands the telegram, strict SQuAD F1 grades exact spelling
-layout: wide+two
-panel: VALID COMPRESSION · LLM RECEIVER REPLY · GOLD · STRICT F1 · LENIENT F1 | 31km / Sept 1945 / kilometers rows: 0.00–0.50 red vs 1.00 ✓ green
-panel: HOW STRICT F1 DISTORTS GRPO POLICY | graph paper: abbreviation rate curve drifting down over RL steps (conservative drift)
-panel: RESEARCH PROTOCOL · DON'T GAME THE TRAINING METRIC | 1 keep strict SQuAD F1 as the RL reward · 2 report strict + lenient side by side
-status 0: STRICT vs LENIENT | info
-takeaway 0: Two sides of verifiable rewards: too loose → space-collapse cheating (03); too strict → conservative bias (04).
-shot 0-10.2: rows graded one by one; curve draws; protocol steps stamp in
-number: 31 km vs 31 kilometres → strict 0.50 | telegraph/metrics.py:33-59
-number: lexical ceiling 0.83 | README.md:93
-> 0 | Failure mode B (too strict) · SQuAD F1 scores 31 km vs 31 kilometres as 0.50
-> 5.4 | Trade-off · Train on strict F1, report Strict + Lenient so the gap is measured
+## 04 Scoreboard and failures {len=10.2}
+ask: Does it beat the dumb baseline, and where does it still fail?
+see: green bars outgrow brown ones in three groups; then a long bar splits into colored chunks and a big red wrong answer pops up
+prop: bars racing up in three groups with a +70% badge, then one bar splitting into outcome chunks and a telegram slip with the reader's wrong guess
+premise: mean reward on 300 test passages at budgets 12 / 20 / 30
+shot 0-5.2: bars grow per budget; +70% badge pops
+headline: GRPO beats truncation at every budget
+sub: Mean reward on 300 test passages, frozen 1.7B reader (3 seeds)
+layout: focus
+panel: scoreboard | first N words 0.13 / 0.21 / 0.27 vs GRPO 0.23 / 0.28 / 0.34
+camera 5.2-5.4: fade
+shot 5.4-10.2: outcome bar splits 31% / 43% / 13% / 10% / 2.5%; the reader answers "Beyonce"
+headline: Where it still fails
+sub: Every question GRPO's telegrams were asked, by what happened to it
+layout: focus
+panel: outcomes | answered · never written · reader missed · over budget · scored wrong; DPO Mombasa: the reader fills the gap with "Beyonce"
+number: +70% at 12 words, +36% on average | app/content/notes/paid-by-the-word.mdx:102
+number: 31% / 43% / 13% / 10% / 2.5% | app/components/telegraph/data.json#outcomes/grpo
+> 0 | Scoreboard · GRPO beats truncation at every budget: +70% at 12 words, +36% on average
+> 5.2 | Where it still fails · relations dropped, a word over, and silence filled by the reader's prior
 
 ## 05 Poster {len=5.4}
 ask: What is it, in one line?
-prop: letterpress poster with name, pitch, benchmark tiles and the stack
-shot 0-5.4: poster prints in; tiles land one by one
-number: 0.12 F1 · First 12 words (naive truncate) | README.md:93
-number: 0.83 F1 · Hand-written 12-word telegram (ceiling) | README.md:93
-number: SFT · GRPO · DPO · PPO · RL on Qwen3 + LoRA (0.6B / 1.7B) | README.md
-number: < 1e-4 · HF logit parity, from scratch | README.md
-> 0 | telegraph-rl · Qwen3, LoRA, SFT, GRPO, DPO & PPO written from scratch in PyTorch
+prop: letterpress poster with name, pitch, 12-word scoreboard bars and the stack
+shot 0-5.4: poster prints in; bars grow; +70% badge pops
+number: 0.02 · base model, prompted | app/components/telegraph/data.json#score/1.7B/prompt
+number: 0.08 · SFT | app/components/telegraph/data.json#score/1.7B/sft
+number: 0.13 · first N words | app/components/telegraph/data.json#score/1.7B/truncate
+number: 0.23 · GRPO | app/components/telegraph/data.json#score/1.7B/grpo
+number: < 1e-4 · HF logit parity, from scratch | rl_tele/README.md:18
+> 0 | telegraph-rl · Qwen3, LoRA, SFT, GRPO, DPO & PPO from scratch in PyTorch

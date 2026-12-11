@@ -63,16 +63,39 @@ act's defaults. That is how a two-shot act gets two different frames (see act
 | `premise:` | the visible cause shown before any number | required except the poster act |
 | `shot a-b:` | a shot inside the act (act-relative seconds) | ≥ 1; inside the act; no overlap; act 01 may not open on a title/logo |
 | `camera a-b:` | camera move / transition between shots | warn when two shots have no camera move between them (hard cut) |
-| `number: value \| source` | a figure shown on screen | source = `file:line` (warn without line) or `illustr.`; an illustrative number needs a caption in the act that says so; warn when a content act has no number |
+| `number: value \| source` | a figure shown on screen | source = `file:line[-line]` (warn without line), `file.json#key/path`, `mean(src)` · `sum(src)` · `ratio(a, b)`, `illustr.` or `planned`; an illustrative number needs a caption in the act that says so; warn when a content act has no number. `v4r verify` checks each value against its source (see below) |
 | `text:` | a key string that appears on screen | used for the reading-time check |
 | `headline:` | the frame's hook claim (≤ 60 chars) | required per shot (act-level value is the default) |
 | `sub:` | one line of specifics under the headline | warns if missing |
-| `layout:` | `full · two · three · hero+two · two+wide · wide+two · side+main · main+side · grid4` | warns if missing; panels must fit its slots |
+| `layout:` | `focus · full · two · three · hero+two · two+wide · wide+two · side+main · main+side · grid4` | warns if missing; panels must fit its slots. `focus` = one hero object, no pill, no footer (0–1 `panel:` line describing the object); an act whose shots are all `focus` needs no `status`/`takeaway` |
 | `panel: LABEL \| content` | one panel, in slot order: its mono label and the **real content + prop** inside | content required |
 | `status [t]: TEXT \| tone` | the header pill; add one line per state change (act-relative t) | tones: neutral · good · bad · accent · info · muted |
 | `takeaway [t]: text \| tone` | the footer sentence; can change with state | warns if an act has none |
 | `> t \| caption` | caption beat (act-relative seconds) | first at 0; increasing; ≤ 95 chars; pattern `Topic · claim`; on screen long enough to read |
 | `<!-- … -->` | comment | ignored |
+
+## Numbers: `v4r verify`
+
+```
+v4r verify v4r-notes/<id>.storyboard.md --repo <repo>[,<other-repo>] --film <film-folder | scene.ts> [--lock]
+```
+
+- Every `number:` value's numbers must appear in the cited lines (±2 lines),
+  rounded to the precision shown; `52%` matches `0.523`, `−4` matches `-4`.
+- A one-line JSON file matches anything; cite the key instead:
+  `data.json#score/1.7B/grpo`. Computed figures cite the computation:
+  `mean(data.json#runs/0/f1s)`, `ratio(a.json#x, a.json#y)` (also gives r − 1,
+  for "+70%").
+- With several repos, a file name in more than one of them warns; prefix the
+  repo folder: `rl_tele/README.md:18`.
+- `planned` marks a result that isn't measured yet. It may stay in the
+  storyboard, but verify fails if the film's strings show it.
+- `--film` scans the film's string literals: a number with decimals, a unit,
+  `%`, `$` or thousands separators that no `number:`, `text:`, panel or caption
+  line registers is a warning.
+- `--lock` writes `<id>.facts.lock.json` next to the storyboard with a hash of
+  every cited line; `bundle` and `export` warn when a source changed since.
+  Re-run verify after any new experiment result.
 
 Reading-time check: an act needs about `words(text)/4 + 1.5 × shots + 0.5 ×
 cameras` seconds; a caption needs about `words/3.2` seconds. When it warns,

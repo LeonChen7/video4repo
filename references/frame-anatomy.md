@@ -1,8 +1,46 @@
 # Frame anatomy
 
-Every content frame of the original films follows the same grammar. The
-scaffold already lays it out; your job is to fill it to the same density.
-Numbers are logical px on the wide stage (1280 × 760).
+There are two frame grammars. Pick per act with `layout:`.
+
+- **Focus frame** (`layout: focus`): one headline, one line of specifics, one
+  hero object. Default for films embedded inline (a site card, a README GIF):
+  at 468 px wide, 14 logical px is already ~5 px, so a panel grid of 11–13 px
+  labels is unreadable. The three v2 reference films use it.
+- **Panel frame** (every other layout): header band, status pill, 1–4 labelled
+  panels, footer. For full-width players and explainers watched at full size.
+  The v1 films (`examples/films/v1/`) use it.
+
+The scaffold lays out either; your job is to fill it. Numbers are logical px
+on the wide stage (1280 × 760).
+
+## Focus frame
+
+```
+ 48                                                                1232
+ ┌──────────────────────────────────────────────────────────────────┐
+ │ Say it in 12 words, or get paid nothing        (head 34, ink)        y 76
+ │ A 0.6B clerk writes the telegram; a 1.7B reader answers (body 17)    y 112
+ │ ┌─ hero object, from y 140 to the safe edge (no footer) ─────────┐
+ │ │  ONE big shape doing the mechanism: a meter draining, a gate   │
+ │ │  dropping, an iceberg's hidden half lighting up, a pan of      │
+ │ │  gravel washing out. Labels ≥ 14 px, values ≥ 20 px.           │
+ │ │  Imagined product UI goes in appWindow(ctx, r, "title").       │
+ │ └────────────────────────────────────────────────────────────────┘
+ └──────────────────────────────────────────────────────────────────┘
+```
+
+| Part | Rule | Engine |
+|---|---|---|
+| Headline | the claim, ≤ 60 chars; the only big text | `focusHeader` |
+| Sub | one line of specifics with a real number | `focusHeader` |
+| Hero object | one focal action per shot; it carries the state change (no pill, no footer: the meter drains, the bar turns red) | `layout("focus")`, `appWindow`, your props |
+| Text | ≥ 14 logical px; `v4r frames --inline` reports the share below it per act and warns above 40% | — |
+| More than one idea | split into shots (A/B/C) joined by a sideways pan, not into panels | `playShots` cams |
+
+Reference: `examples/films/{telegraph-rl,panflow,reelzero}-scene.ts`
+(`technique-index.md`, "v2" section).
+
+## Panel frame
 
 ```
  48                                                                1232
@@ -49,6 +87,7 @@ Numbers are logical px on the wide stage (1280 × 760).
 
 ## Density targets (wide stage)
 
+Panel frames (focus frames: one block, see above):
 - 3–6 information blocks per frame (panels, prop, hero number, footer).
 - Text sizes: labels 11–12, body 14–16, row values 16–24, hero numbers 32–48.
 - No empty panel area larger than ~25% of the panel after the shot settles.

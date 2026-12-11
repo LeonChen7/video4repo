@@ -167,7 +167,7 @@ async function main() {
       label: "panflow · data infra",
     },
     {
-      img: renderRef(canvasLib, path.join(DOCS, "films", "reelzero.js"), "FILM_reelzero", "createReelzeroScene", 3, 27.2, 32.0, TW, TH),
+      img: renderRef(canvasLib, path.join(DOCS, "films", "reelzero.js"), "FILM_reelzero", "createReelzeroScene", 3, 27.2, 28.6, TW, TH),
       label: "reelzero · product",
     },
   ];

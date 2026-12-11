@@ -5,6 +5,7 @@
  *   node video4repo.mjs check    <storyboard.md>                 lint the storyboard (no deps)
  *   node video4repo.mjs check    <film-folder | scene.ts>         motion check: static stretches ≥ 2 s, empty frames
  *   node video4repo.mjs table    <storyboard.md>                 compact review table (no deps)
+ *   node video4repo.mjs verify   <storyboard.md> [--film f] [--lock]  every number checked against the line it cites (no deps)
  *   node video4repo.mjs scaffold <storyboard.md> --out <dir>/<id>  film folder: film.ts + theme.ts + acts/actNN.ts (no deps)
  *   node video4repo.mjs freeze   <film-folder> 01,02              make accepted acts read-only (thaw to undo)
  *   node video4repo.mjs styles   [film] --worlds <id>.worlds.json   board of this project's own worlds (sample frame, or your film restyled)
@@ -70,8 +71,8 @@ function useWorlds(file) {
 }
 
 const STAGES = { wide: [1280, 760], square: [1080, 1080], tall: [1080, 1920] };
-const LAYOUTS = new Set(["full", "two", "three", "hero+two", "two+wide", "wide+two", "side+main", "main+side", "grid4"]);
-const SLOTS = { full: 1, two: 2, three: 3, "hero+two": 3, "two+wide": 3, "wide+two": 3, "side+main": 2, "main+side": 2, grid4: 4 };
+const LAYOUTS = new Set(["focus", "full", "two", "three", "hero+two", "two+wide", "wide+two", "side+main", "main+side", "grid4"]);
+const SLOTS = { focus: 1, full: 1, two: 2, three: 3, "hero+two": 3, "two+wide": 3, "wide+two": 3, "side+main": 2, "main+side": 2, grid4: 4 };
 const TONES = new Set(["neutral", "good", "bad", "accent", "info", "muted"]);
 const ABSTRACT = /\b(cards?|panels?|tables?|lists?|diagrams?|charts?|dashboards?|slides?|bullets?|text blocks?|labels?)\b/i;
 
@@ -226,8 +227,12 @@ function lint(sb) {
         for (const pn of panels) if (!pn.desc) issue("warn", pn.line, "panel needs | what is in it (real content)", "panel: PUNCHED TELETYPE TAPE | the 18 words, spaces collapsing into 5 glued tokens");
       });
       const sts = [...a.pre.status, ...a.shots.flatMap((x) => x.status)], tks = [...a.pre.takeaway, ...a.shots.flatMap((x) => x.takeaway)];
-      if (!sts.length) issue("warn", a.line, "no status pill; it shows the act's state change at a glance", "status 0: 7 / 12 WORDS | good\nstatus 4.6: 14 / 12 · VOID | bad");
-      if (!tks.length) issue("warn", a.line, "no takeaway: (the footer sentence a viewer leaves with)", "takeaway 3.4: RL maximizes whatever you reward — not what you meant | bad");
+      const allFocus = a.shots.length > 0 && a.shots.every((sh) => (sh.layout ?? a.pre.layout) === "focus");
+      if (allFocus) {
+        // focus frames carry no pill and no footer: the headline is the claim, the hero object is the proof
+        for (const x of [...sts, ...tks]) issue("warn", x.line, "status/takeaway are not drawn in a focus frame; put the state change in the hero object", "");
+      } else if (!sts.length) issue("warn", a.line, "no status pill; it shows the act's state change at a glance", "status 0: 7 / 12 WORDS | good\nstatus 4.6: 14 / 12 · VOID | bad");
+      if (!allFocus && !tks.length) issue("warn", a.line, "no takeaway: (the footer sentence a viewer leaves with)", "takeaway 3.4: RL maximizes whatever you reward — not what you meant | bad");
       for (const x of [...sts, ...tks]) if (!TONES.has(x.tone)) issue("error", x.line, `tone must be ${[...TONES].join(" | ")}`, "status 0: ARMED | good");
     }
 
@@ -247,10 +252,12 @@ function lint(sb) {
 
     // numbers
     for (const n of a.numbers) {
-      if (/^illustr\.?$/i.test(n.source)) {
+      if (/^planned$/i.test(n.source)) {
+        // a result that hasn't been measured yet: allowed in the storyboard, never on screen (`v4r verify --film` enforces it)
+      } else if (/^illustr\.?$/i.test(n.source)) {
         if (!a.beats.some((b) => /illustr/i.test(b.caption))) issue("warn", n.line, "illustrative number, but no caption in this act says so", "> 3 | … (illustrative answers)");
-      } else if (!/[\w./-]+\.\w+(:\d+(-\d+)?)?/.test(n.source)) issue("error", n.line, "number source must be file:line or illustr.", "number: 11.1 ms | README.md:58");
-      else if (!/:\d+/.test(n.source)) issue("warn", n.line, "source has no line number", `number: ${n.value} | ${n.source}:<line>`);
+      } else if (!/[\w./-]+\.\w+(:\d+(-\d+)?|#[\w./-]+)?/.test(n.source)) issue("error", n.line, "number source must be file:line, file.json#key/path, mean(…) / ratio(…, …), illustr. or planned", "number: 11.1 ms | README.md:58");
+      else if (!/:\d+|\.json#/.test(n.source)) issue("warn", n.line, "source has no line number", `number: ${n.value} | ${n.source}:<line>`);
     }
     if (!last && !a.numbers.length) issue("warn", a.line, "no number in this act; the interviewer needs one real figure", "number: 5× tokens | README.md:42");
 
@@ -496,6 +503,7 @@ function cmdScaffold(file) {
         `  });`, `}`].filter((x) => x !== null);
     } else {
       const multi = a.shots.length > 1;
+      const i0 = (act, k) => (act.ui[0] && k === 0 ? `\n    // drawCover(ctx, ${uiNames.get(act.ui[0].src)}, r1.x, r1.y, r1.w, r1.h, { r: 10 });` : "");
       const shotFns = a.shots.map((sh, k) => {
         const g = (key) => sh[key] ?? a.pre[key];
         const lay = g("layout") || "full";
@@ -505,6 +513,20 @@ function cmdScaffold(file) {
         const chapter = `${a.label}${multi ? String.fromCharCode(65 + k) : ""} · ${a.title}`;
         const slots = SLOTS[lay] || 1;
         const names = Array.from({ length: slots }, (_, i) => `r${i + 1}`);
+        if (lay === "focus") {
+          const pn = panels[0];
+          return [
+            `  // shot ${sh.a}-${sh.b}: ${sh.desc}`,
+            `  // focus frame: one hero object fills the body; every label ≥ 14 px so it reads at inline size`,
+            `  const shot${k + 1} = (st: number) => {`,
+            `    focusHeader(ctx, ${q(g("headline") || a.title)}, ${q(g("sub") || "")}, enter);`,
+            `    const [r1] = layout("focus");`,
+            `    // const w = appWindow(ctx, r1, "app · window title"); // imagined product UI: draw inside w`,
+            `    sketch(ctx, r1, ${q(pn ? pn.desc || pn.label : sh.desc)}); // ← replace with the hero object: one big shape, one moving thing${i0(a, k)}`,
+            `    void st;`,
+            `  };`,
+          ].join("\n");
+        }
         const lines = [
           `  // shot ${sh.a}-${sh.b}: ${sh.desc}`,
           `  const shot${k + 1} = (st: number) => {`,
@@ -550,12 +572,12 @@ function cmdScaffold(file) {
   type Ctx, SAFE, LOGICAL_W, LOGICAL_H, C, F,
   seg, window01, clamp01, lerp, easeInOutCubic, easeOutExpo, easeOutBack, shake,
   card, fitText, wrapText, typed, countUp, alongQuad, stamp, withCamera, camAt, crossfade, drawCover,
-  headerBand, statusAt, layout, panel, footer, reveal, playShots, poster,
+  headerBand, focusHeader, appWindow, statusAt, layout, panel, footer, reveal, playShots, poster,
   pill, heroNumber, badge, barRow, gauge, ring, toggle, clock, gear, pin, cursor, tint, terminal, sketch,
 } from "../hook-engine";
 void [SAFE, LOGICAL_W, LOGICAL_H, C, F, seg, window01, clamp01, lerp, easeInOutCubic, easeOutExpo, easeOutBack, shake,
   card, fitText, wrapText, typed, countUp, alongQuad, stamp, withCamera, camAt, crossfade, drawCover,
-  headerBand, statusAt, layout, panel, footer, reveal, playShots, poster,
+  headerBand, focusHeader, appWindow, statusAt, layout, panel, footer, reveal, playShots, poster,
   pill, heroNumber, badge, barRow, gauge, ring, toggle, clock, gear, pin, cursor, tint, terminal, sketch];`;
   const written = [], kept = [];
 
@@ -631,6 +653,188 @@ export { setTheme };
 }
 
 // ---------------------------------------------------------------------------
+// verify: every on-screen number must be in the line it cites; sources are locked
+// ---------------------------------------------------------------------------
+/** Numeric tokens in a string: value, decimals, and whether it is a percentage. */
+function numTokens(str) {
+  const out = [];
+  for (const m of String(str).matchAll(/(?<![\w.])[-+−]?\$?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(e[-+−]?\d+)?\s?(%|×|x\b|ms\b|s\b|KB\b|MB\b|GB\b)?/g)) {
+    const v = Number((m[1] + (m[2] || "") + (m[3] || "").replace("−", "-")).replace(/,/g, ""));
+    if (!Number.isFinite(v)) continue;
+    out.push({ raw: m[0].trim(), v, dec: m[3] ? 12 : m[2] ? m[2].length - 1 : 0, pct: m[4] === "%", unit: m[4] || "", comma: m[1].includes(",") });
+  }
+  return out;
+}
+/** Does token x appear among the numbers of the source window (rounded to x's precision; 52% may be 0.523)? */
+function tokenIn(x, pool) {
+  const r = (v) => Number(v.toFixed(x.dec));
+  const xv = Math.abs(x.v);
+  return pool.some((p0) => { const p = Math.abs(p0); return r(p) === xv || (x.pct && r(p * 100) === xv) || Math.abs(p - xv) < 1e-12; });
+}
+/** A number worth registering: has decimals, a unit, %, $ or thousands separators (not years, not small counts). */
+const significant = (x) => x.dec > 0 || x.pct || x.unit || x.comma || x.raw.includes("$");
+
+/** Resolve a cited file across roots; `<repo-folder>/path` picks that repo when several are given. */
+function resolveIn(rel, roots) {
+  const pref = roots.map((r) => { const b = path.basename(r) + "/"; return rel.startsWith(b) ? path.resolve(r, rel.slice(b.length)) : null; }).find((f) => f && existsSync(f));
+  if (pref) return { file: pref };
+  const hits = [...new Set(roots.map((r) => path.resolve(r, rel)).filter(existsSync))];
+  return { file: hits[0], ambiguous: hits.length > 1 ? hits : null };
+}
+
+function sourceWindow(src, roots) {
+  // file.json#a.b.0 → just that value (a one-line JSON file would otherwise match any number)
+  const jm = src.match(/^(.+?\.json)#(.+)$/);
+  if (jm) {
+    const { file, ambiguous } = resolveIn(jm[1], roots);
+    if (!file) return { file: jm[1], missing: true };
+    let v = JSON.parse(readFileSync(file, "utf8"));
+    for (const k of jm[2].split("/")) { if (v == null) break; v = v[k]; }
+    if (v === undefined) return { file: jm[1], missing: true, why: `no key ${jm[2]}` };
+    const text = JSON.stringify(v);
+    return { file, rel: src, text, lo: 0, hi: 0, ambiguous, hash: createHash("sha256").update(text).digest("hex").slice(0, 16), json: true };
+  }
+  const m = src.match(/^(.+?)(?::(\d+)(?:-(\d+))?)?$/);
+  const { file, ambiguous } = resolveIn(m[1], roots);
+  if (!file) return { file: m[1], missing: true };
+  const lines = readFileSync(file, "utf8").split("\n");
+  const a = m[2] ? Number(m[2]) : 1, b = m[3] ? Number(m[3]) : m[2] ? a : lines.length;
+  const lo = Math.max(1, a - 2), hi = Math.min(lines.length, b + 2);
+  const text = lines.slice(lo - 1, hi).join("\n");
+  return { file, rel: m[1], a, b, lo, hi, text, ambiguous, hash: createHash("sha256").update(lines.slice(a - 1, b).join("\n")).digest("hex").slice(0, 16), wholeFile: !m[2] };
+}
+
+/** mean(src) · sum(src) · ratio(a, b): a number computed from cited values (ratio also gives r − 1, for "+70%"). */
+function derivedWindow(fn, srcs, roots) {
+  const ws = srcs.map((x) => sourceWindow(x, roots));
+  const bad = ws.find((w) => w.missing);
+  if (bad) return bad;
+  const vals = ws.map((w) => numTokens(w.text).map((x) => x.v));
+  let out = [];
+  if (fn === "mean") out = [vals[0].reduce((a, b) => a + b, 0) / Math.max(1, vals[0].length)];
+  if (fn === "sum") out = [vals[0].reduce((a, b) => a + b, 0)];
+  if (fn === "ratio") { const r = vals[0][0] / vals[1][0]; out = [r, r - 1]; }
+  const text = out.join(" ");
+  return { rel: `${fn}(${srcs.join(", ")})`, text, json: true, hash: createHash("sha256").update(ws.map((w) => w.hash).join("")).digest("hex").slice(0, 16) };
+}
+
+/** String literals in the film's own source files (where on-screen text lives). */
+function filmStrings(target) {
+  const p = path.resolve(target);
+  const files = existsSync(path.join(p, "film.ts"))
+    ? [path.join(p, "film.ts"), path.join(p, "theme.ts"), ...(existsSync(path.join(p, "acts")) ? readdirSync(path.join(p, "acts")).filter((f) => f.endsWith(".ts")).map((f) => path.join(p, "acts", f)) : [])].filter(existsSync)
+    : [p];
+  const out = [];
+  for (const f of files) {
+    const src = readFileSync(f, "utf8");
+    const lines = src.split("\n");
+    lines.forEach((ln, i) => {
+      if (/^\s*(\/\/|\*|\/\*)/.test(ln)) return; // comments (scaffold notes) are not on screen
+      for (const m of ln.matchAll(/"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)) {
+        const str = (m[1] ?? m[2] ?? m[3] ?? "").replace(/\$\{[^}]*\}/g, " ");
+        if (/^[\w./-]+\.(ts|js|png|jpe?g|mp4|webp|svg)$/.test(str) || /\d(\.\d+)?px\b|rgba?\(|hsla?\(|^#[0-9a-f]{3,8}$/i.test(str)) continue; // paths, fonts, colours
+        if (str.trim()) out.push({ file: path.relative(process.cwd(), f), line: i + 1, str });
+      }
+    });
+  }
+  return out;
+}
+
+function cmdVerify(file) {
+  if (!file || !existsSync(file)) die("usage: v4r verify <storyboard.md> [--repo <dir>] [--film <film-folder | scene.ts>] [--lock]");
+  const sb = lint(parseStoryboard(file));
+  const M = sb.meta;
+  // --repo a,b (or `repo:` in the frontmatter): where cited files live; several when facts span repos
+  const repos = String(opt("repo", M.repo || "")).split(",").map((x) => x.trim()).filter(Boolean).map((x) => path.resolve(opt("repo") ? process.cwd() : sb.baseDir, x.replace(/^~(?=\/)/, homedir())));
+  const repo = repos[0] || process.cwd();
+  const roots = [...repos, sb.baseDir, process.cwd()];
+  const errs = [], warns = [], ok = [];
+  const lock = {};
+  const lockFile = path.join(sb.baseDir, `${M.project || path.basename(file, ".md")}.facts.lock.json`);
+  const prevLock = existsSync(lockFile) ? JSON.parse(readFileSync(lockFile, "utf8")) : null;
+  const registered = [];
+  const planned = [];
+
+  for (const a of sb.acts) {
+    for (const n of a.numbers) {
+      const toks = numTokens(n.value);
+      if (/^planned$/i.test(n.source)) { planned.push({ n, toks }); continue; }
+      registered.push(...toks);
+      if (/^illustr\.?$/i.test(n.source)) { ok.push(`L${n.line} ${n.value} (illustrative)`); continue; }
+      const fm = n.source.match(/^(mean|sum|ratio)\((.+)\)$/);
+      const w = fm ? derivedWindow(fm[1], fm[2].split(/\s*,\s*/), roots) : sourceWindow(n.source, roots);
+      if (w.missing) { errs.push(`L${n.line} source not found: ${n.source}${w.why ? ` (${w.why})` : ` (looked in ${repo})`}`); continue; }
+      const pool = numTokens(w.text).map((x) => x.v);
+      const miss = toks.filter((x) => !tokenIn(x, pool));
+      const where = w.json || w.wholeFile ? w.rel : `${w.rel}:${w.lo}-${w.hi}`;
+      if (!toks.length) warns.push(`L${n.line} "${n.value}" has no number to check`);
+      else if (miss.length) errs.push(`L${n.line} ${miss.map((x) => x.raw).join(", ")} not found in ${where} — fix the number, cite the right line, or mark it illustr. / planned`);
+      else ok.push(`L${n.line} ${n.value}  ✓ ${where}`);
+      if (w.ambiguous) warns.push(`L${n.line} ${n.source} exists in ${w.ambiguous.length} repos; used ${path.relative(process.cwd(), w.file)} — prefix the repo folder (e.g. ${path.basename(path.dirname(w.ambiguous[1]))}/${n.source.split(":")[0]})`);
+      if (w.wholeFile) warns.push(`L${n.line} ${n.source} has no line; any number in the file matches`);
+      lock[n.source] = w.hash;
+      if (prevLock && prevLock.sources && prevLock.sources[n.source] && prevLock.sources[n.source] !== w.hash)
+        warns.push(`L${n.line} ${n.source} changed since the film was locked — re-check "${n.value}"`);
+    }
+  }
+  // text: and captions count as registered (they come from the storyboard too)
+  for (const a of sb.acts) {
+    for (const x of a.texts) registered.push(...numTokens(x.text));
+    for (const b of a.beats) registered.push(...numTokens(b.caption));
+    for (const pn of [...a.pre.panels, ...a.shots.flatMap((s) => s.panels)]) registered.push(...numTokens(pn.desc));
+    for (const k of ["headline", "sub"]) for (const sc of [a.pre, ...a.shots]) if (sc[k]) registered.push(...numTokens(sc[k]));
+  }
+
+  if (opt("film")) {
+    const strs = filmStrings(opt("film"));
+    const regPool = registered.map((x) => x.v);
+    const seen = new Set();
+    for (const s0 of strs) {
+      for (const x of numTokens(s0.str)) {
+        const pl = planned.find((p) => p.toks.some((y) => significant(y) && y.v === x.v && y.unit === x.unit));
+        if (pl) { errs.push(`${s0.file}:${s0.line} shows ${x.raw}, a planned (unmeasured) result: "${pl.n.value}" (storyboard L${pl.n.line})`); continue; }
+        if (!significant(x) || tokenIn(x, regPool)) continue;
+        const k = `${x.raw}@${s0.file}:${s0.line}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        warns.push(`${s0.file}:${s0.line} shows ${x.raw} ("${s0.str.slice(0, 60)}") but no number: line registers it — add a number: with its source, or mark it illustr.`);
+      }
+    }
+  }
+
+  ok.forEach((x) => console.log(`  ${x}`));
+  if (errs.length) { console.log(`✗ ${errs.length} unverified number${errs.length > 1 ? "s" : ""}`); errs.forEach((x) => console.log(`✗ ${x}`)); }
+  if (warns.length) { console.log(`! ${warns.length} warning${warns.length > 1 ? "s" : ""}`); warns.slice(0, 60).forEach((x) => console.log(`! ${x}`)); }
+  if (flag("lock")) {
+    if (errs.length) die("✗ not locked: fix the unverified numbers first", 1);
+    writeFileSync(lockFile, JSON.stringify({ storyboard: path.resolve(file), repo, repos: roots, film: opt("film") ? path.resolve(opt("film")) : null, lockedAt: new Date().toISOString(), sources: lock }, null, 2) + "\n");
+    console.log(`✓ locked ${Object.keys(lock).length} source(s) → ${path.relative(process.cwd(), lockFile)}  (bundle/export warn if they change)`);
+  } else if (!errs.length) console.log(`✓ ${ok.length} number(s) verified against ${path.relative(process.cwd(), repo) || "."}`);
+  process.exit(errs.length ? 1 : 0);
+}
+
+/** bundle/export: warn when a locked fact source changed after the film was verified. */
+function checkFactsLock(scenePath) {
+  const p = path.resolve(scenePath);
+  const dirs = [path.dirname(p), path.dirname(path.dirname(p)), path.join(path.dirname(path.dirname(p)), "v4r-notes"), path.resolve("v4r-notes")];
+  for (const d of dirs) {
+    if (!existsSync(d)) continue;
+    for (const f of readdirSync(d).filter((x) => x.endsWith(".facts.lock.json"))) {
+      const L = JSON.parse(readFileSync(path.join(d, f), "utf8"));
+      if (L.film && !(p === L.film || p.startsWith(L.film + path.sep) || path.dirname(p) === L.film)) continue;
+      const changed = Object.entries(L.sources || {}).filter(([src, h]) => {
+        const rr = L.repos || [L.repo, path.dirname(L.storyboard)];
+        const fm = src.match(/^(mean|sum|ratio)\((.+)\)$/);
+        const w = fm ? derivedWindow(fm[1], fm[2].split(/\s*,\s*/), rr) : sourceWindow(src, rr);
+        return w.missing || w.hash !== h;
+      });
+      if (changed.length) console.log(`! facts changed since \`v4r verify --lock\` (${f}): ${changed.map(([s]) => s).join(", ")} — re-run v4r verify`);
+      return;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // setup / frames / export
 // ---------------------------------------------------------------------------
 /** Put a `v4r` command on PATH so every host (Claude Code, Codex, Cursor, Antigravity…) calls the same thing. */
@@ -675,7 +879,10 @@ function deps() {
   for (const base of [SKILL_DIR, V4R_HOME, process.cwd()]) {
     try {
       const req = createRequire(path.join(base, "noop.js"));
-      return { canvas: req("@napi-rs/canvas"), esbuild: req("esbuild") };
+      const canvas = req("@napi-rs/canvas");
+      // scenes may build clip paths with Path2D, which Node has no global for
+      if (!globalThis.Path2D && canvas.Path2D) globalThis.Path2D = canvas.Path2D;
+      return { canvas, esbuild: req("esbuild") };
     } catch {}
   }
   die(`render deps missing; run once:  node "${path.join(HERE, "video4repo.mjs")}" setup   (also installs the \`v4r\` command)`);
@@ -721,7 +928,7 @@ async function loadScene(scenePath, esbuild, canvasLib) {
 }
 
 /** Wrap fillText so text that leaves the frame or the safe area is reported. */
-function instrument(ctx, W, H, sink, t, stage) {
+function instrument(ctx, W, H, sink, t, stage, legib) {
   const orig = ctx.fillText.bind(ctx);
   const scale = Math.min(W / stage.w, H / stage.h);
   const ox = (W - stage.w * scale) / 2, oy = (H - stage.h * scale) / 2;
@@ -734,6 +941,12 @@ function instrument(ctx, W, H, sink, t, stage) {
         const al = ctx.textAlign;
         const x0 = al === "center" ? x - w / 2 : al === "right" || al === "end" ? x - w : x;
         const m = ctx.getTransform();
+        if (legib && !globalThis.__v4rCameraMove && ctx.globalAlpha > 0.4) {
+          const n = String(text).trim().length, lpx = (px * Math.hypot(m.a, m.b)) / scale; // logical px on the stage
+          legib.chars += n;
+          if (lpx < legib.min) { legib.small += n; if (!legib.ex.includes(text) && legib.ex.length < 3) legib.ex.push(String(text).slice(0, 28)); }
+        }
+        if (Math.hypot(m.a, m.b) > scale * 1.15 || globalThis.__v4rCameraMove) return orig(text, x, y, maxW); // camera push-in: off-frame text is framing, not a layout bug
         const pts = [[x0, y - px * 0.8], [x0 + w, y - px * 0.8], [x0, y + px * 0.25], [x0 + w, y + px * 0.25]].map(([a, b]) => [m.a * a + m.c * b + m.e, m.b * a + m.d * b + m.f]);
         const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
         const out = Math.min(...xs) < ox + safe - 1 || Math.max(...xs) > W - ox - safe + 1 || Math.min(...ys) < oy + safe - 1 || Math.max(...ys) > H - oy - safe + 1;
@@ -795,12 +1008,16 @@ async function cmdFrames(scenePath) {
   s.fillStyle = "#2a2d33";
   s.fillRect(0, 0, sheet.width, sheet.height);
   const problems = new Map();
+  // legibility: share of on-screen characters below MINPX logical px (14 px on 1280 ≈ 5 px in a 468 px inline embed)
+  const MINPX = Number(opt("min-px", 14)), legibAct = {};
 
   samples.forEach(([t, age], idx) => {
     const y0 = GAP + idx * (RH + LAB + GAP);
     const big = C.createCanvas(W, H);
     const bctx = big.getContext("2d");
-    instrument(bctx, W, H, problems, t, st);
+    const act = actLabelAt(film, t);
+    if (!legibAct[act]) legibAct[act] = { chars: 0, small: 0, min: MINPX, ex: [] };
+    instrument(bctx, W, H, problems, t, st, legibAct[act]);
     globalThis.__v4rSketches = 0;
     try { film.renderFrame(bctx, t, W, H, age); } catch (e) { problems.set(`render threw: ${e.message}`, String(t)); }
     if (globalThis.__v4rSketches) problems.set(`act ${actLabelAt(film, t)}: ${globalThis.__v4rSketches} panel(s) still a sketch — draw the real content + prop`, String(t));
@@ -829,10 +1046,21 @@ async function cmdFrames(scenePath) {
     console.log(`! ${problems.size} layout problem${problems.size > 1 ? "s" : ""}:`);
     [...problems].slice(0, 40).forEach(([k, t]) => console.log(`  first at t=${t}s · ${k}`));
   }
+  // legibility per act: reported for --inline (the embed width decides how much small text a frame can carry)
+  const rows = Object.entries(legibAct).filter(([, v]) => v.chars);
+  if (rows.length) {
+    const inlinePx = (MINPX * (INLINE ? SMALLW : 468)) / st.w;
+    console.log(`text under ${MINPX} px (≈ ${inlinePx.toFixed(1)} px inline): ` + rows.map(([k, v]) => `${k} ${Math.round((100 * v.small) / v.chars)}%`).join(" · "));
+    const LIMIT = Number(opt("max-small", 40));
+    const posterLabel = SCRIPT[SCRIPT.length - 1].label; // the poster is a still, read paused / as the cover: reported above, not flagged
+    if (INLINE) for (const [k, v] of rows) if (k !== posterLabel && (100 * v.small) / v.chars > LIMIT)
+      console.log(`! act ${k}: ${Math.round((100 * v.small) / v.chars)}% of the text is under ${MINPX} px — unreadable inline (e.g. ${v.ex.map((x) => `"${x}"`).join(", ")}); cut it or make it bigger (focus layout)`);
+  }
   console.log("Now read the PNG and check it against the quality bar.");
 }
 
 async function cmdExport(scenePath) {
+  if (scenePath) checkFactsLock(scenePath);
   guardFrozen(scenePath, true);
   if (spawnSync("ffmpeg", ["-version"]).status !== 0) die("ffmpeg not found (macOS: brew install ffmpeg; or export in the cloud workspace)");
   const { canvas: C, esbuild } = deps();
@@ -907,6 +1135,7 @@ async function cmdMotion(scenePath) {
   const step = Number(opt("step", 0.1));
   const maxStill = Number(opt("max-still", 2.0));
   const thr = Number(opt("motion-threshold", 0.0006)); // mean |Δ| per channel, 0..1
+  const minPx = Number(opt("motion-pixels", 6)); // or at least this many clearly changed pixels (small but real motion)
   const cv = CV.createCanvas(W, H);
   const ctx = cv.getContext("2d");
   const { SCRIPT, TOTAL_DURATION } = film;
@@ -920,15 +1149,19 @@ async function cmdMotion(scenePath) {
     try { film.renderFrame(ctx, t, W, H, -1); } catch (e) { die(`✗ render threw at t=${t.toFixed(2)}s: ${e.message}`, 1); }
     ctx.restore();
     const d = ctx.getImageData(0, 0, W, H).data;
-    let diff = 0, sum = 0, sum2 = 0;
+    let diff = 0, sum = 0, sum2 = 0, changed = 0;
     for (let i = 0; i < d.length; i += 4) {
       const l = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
       sum += l; sum2 += l * l;
-      if (prev) diff += Math.abs(d[i] - prev[i]) + Math.abs(d[i + 1] - prev[i + 1]) + Math.abs(d[i + 2] - prev[i + 2]);
+      if (prev) {
+        const dd = Math.abs(d[i] - prev[i]) + Math.abs(d[i + 1] - prev[i + 1]) + Math.abs(d[i + 2] - prev[i + 2]);
+        diff += dd;
+        if (dd > 36) changed++; // a clearly changed pixel: thin lines growing, a counter ticking
+      }
     }
     const n = d.length / 4;
     const std = Math.sqrt(Math.max(0, sum2 / n - (sum / n) ** 2));
-    samples.push({ t, act: actOf(t), diff: prev ? diff / (n * 3 * 255) : 1, std });
+    samples.push({ t, act: actOf(t), diff: prev ? diff / (n * 3 * 255) : 1, changed: prev ? changed : n, std });
     prev = new Uint8ClampedArray(d);
   }
   const stds = samples.map((x) => x.std).sort((a, b) => a - b);
@@ -947,14 +1180,14 @@ async function cmdMotion(scenePath) {
       runStart = null;
     };
     for (const x of xs) {
-      if (x.diff < thr && x.t > a.start + 1e-6) { if (runStart === null) runStart = x.t - step; }
+      if (x.diff < thr && x.changed < minPx && x.t > a.start + 1e-6) { if (runStart === null) runStart = x.t - step; }
       else flush(x.t);
     }
     flush(endOf(i));
     // empty frames
     const empty = xs.filter((x) => x.std < medStd * 0.3 && x.t > a.start + 0.35); // ignore the act's own fade-in
     if (empty.length) warns.push(`! act ${a.label} · ${empty[0].t.toFixed(1)} s${empty.length > 1 ? ` (+${empty.length - 1} more)` : ""}: frame looks empty (nothing drawn but the background)`);
-    const moving = xs.filter((x) => x.diff >= thr).length / Math.max(1, xs.length);
+    const moving = xs.filter((x) => x.diff >= thr || x.changed >= minPx).length / Math.max(1, xs.length);
     summary.push(`${a.label} ${Math.round(moving * 100)}%`);
   });
   console.log(`motion (share of ${step}s steps with visible change): ${summary.join(" · ")}`);
@@ -1056,7 +1289,7 @@ async function cmdStyles(scenePath) {
 // bundle: one self-contained HTML player (works on any site, as a page or iframe)
 // ---------------------------------------------------------------------------
 async function cmdBundle(scenePath) {
-  if (scenePath) guardFrozen(scenePath, true);
+  if (scenePath) { guardFrozen(scenePath, true); checkFactsLock(scenePath); }
   const { esbuild } = deps();
   if (!scenePath || !existsSync(scenePath)) die("usage: v4r bundle <scene.ts> --out film.html [--inline-assets] [--trigger-label x]");
   const OUT = path.resolve(opt("out", path.basename(scenePath).replace(/\.tsx?$/, "") + ".html"));
@@ -1127,7 +1360,7 @@ button.on{background:var(--fg);color:var(--bg)}button.acc{border-color:currentCo
 }
 
 // ---------------------------------------------------------------------------
-VALUED = new Set(["--out", "--per-act", "--times", "--width", "--height", "--act", "--fps", "--gif-width", "--pick", "--worlds", "--storyboard", "--title", "--at", "--only", "--step", "--max-still", "--motion-threshold", "--style", "--small", "--assets", "--site", "--trigger-label"]);
+VALUED = new Set(["--repo", "--film", "--out", "--per-act", "--times", "--width", "--height", "--act", "--fps", "--gif-width", "--pick", "--worlds", "--storyboard", "--title", "--at", "--only", "--step", "--max-still", "--motion-threshold", "--motion-pixels", "--min-px", "--max-small", "--style", "--small", "--assets", "--site", "--trigger-label"]);
 const target = rest.find((a, i) => !a.startsWith("--") && !(i > 0 && VALUED.has(rest[i - 1])));
 switch (cmd) {
   case "check": if (target && !/\.md$/i.test(target)) await cmdMotion(resolveScene(target)); else cmdCheck(target); break;
@@ -1135,6 +1368,7 @@ switch (cmd) {
   case "thaw": cmdFreeze(target, "thaw"); break;
   case "restore": cmdFreeze(target, "restore"); break;
   case "table": cmdTable(target); break;
+  case "verify": cmdVerify(target); break;
   case "scaffold": cmdScaffold(target); break;
   case "setup": cmdSetup(); break;
   case "frames": await cmdFrames(resolveScene(target)); break;

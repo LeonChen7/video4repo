@@ -119,6 +119,7 @@ export const easeOutExpo = (p: number) => {
 };
 export const easeOutBack = (p: number) => {
   const x = clamp01(p);
+  if (x <= 0) return 0; // the polynomial gives ~1e-16 at 0; `> 0` checks would read that as visible
   const c1 = 1.70158;
   return 1 + (c1 + 1) * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
 };
@@ -519,11 +520,70 @@ export function footer(ctx: Ctx, text: string, tone: Tone = "neutral", alpha = 1
 }
 
 export interface Rect { x: number; y: number; w: number; h: number }
-export type LayoutName = "full" | "two" | "three" | "hero+two" | "two+wide" | "wide+two" | "side+main" | "main+side" | "grid4";
+export type LayoutName = "focus" | "full" | "two" | "three" | "hero+two" | "two+wide" | "wide+two" | "side+main" | "main+side" | "grid4";
+
+/** Top of the body in a focus frame (below focusHeader). */
+export const FOCUS_TOP = 140;
+
+/**
+ * Focus frame header: one big claim and one line of specifics, nothing else.
+ * No chapter, no status pill, no rules, no footer: the frame has one hero object
+ * (layout("focus")) and every word on it must read at inline size (≥ 14 logical px).
+ */
+export function focusHeader(ctx: Ctx, headline: string, sub = "", alpha = 1) {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.textBaseline = "middle";
+  const maxW = LOGICAL_W - 2 * SAFE;
+  fitText(ctx, headline, SAFE, 76, maxW, { weight: 700, px: 34, family: F.head, minPx: 24 }, C.ink);
+  if (sub) fitText(ctx, sub, SAFE, 112, maxW, { weight: 400, px: 17, family: F.body, minPx: 14 }, C.muted);
+  ctx.restore();
+}
+
+/**
+ * App window chrome (rounded card, title bar with three dots and a centred mono title)
+ * for an imagined product UI. Returns the content rect below the title bar.
+ */
+export function appWindow(ctx: Ctx, r: Rect, title: string, o: { dark?: boolean; alpha?: number } = {}): Rect {
+  const bar = 40, rad = 16, dark = !!o.dark;
+  ctx.save();
+  ctx.globalAlpha *= o.alpha ?? 1;
+  ctx.save();
+  ctx.shadowColor = "rgba(16, 36, 56, 0.16)";
+  ctx.shadowBlur = 26;
+  ctx.shadowOffsetY = 10;
+  roundRect(ctx, r.x, r.y, r.w, r.h, rad);
+  ctx.fillStyle = dark ? "#0f1f30" : C.paper;
+  ctx.fill();
+  ctx.restore();
+  roundRect(ctx, r.x, r.y, r.w, r.h, rad);
+  ctx.strokeStyle = dark ? "#24384d" : C.rule;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.save();
+  roundRect(ctx, r.x, r.y, r.w, r.h, rad);
+  ctx.clip();
+  ctx.fillStyle = dark ? "#16293d" : tint(C.rule, 0.35);
+  ctx.fillRect(r.x, r.y, r.w, bar);
+  ctx.restore();
+  ["#ec6a5e", "#f4bf4f", "#61c554"].forEach((c, i) => {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.arc(r.x + 22 + i * 18, r.y + bar / 2, 6, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.font = `700 14px ${F.mono}`;
+  ctx.fillStyle = dark ? "#8fa6bd" : C.muted;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(title, r.x + r.w / 2, r.y + bar / 2 + 1, r.w - 140);
+  ctx.restore();
+  return { x: r.x, y: r.y + bar, w: r.w, h: r.h - bar };
+}
 
 /**
  * Panel rectangles for the body area. Stage-aware: on tall stages columns stack.
- *   full · two · three · hero+two (full-width strip on top, two below) ·
+ *   focus (one hero rect under focusHeader, down to the safe edge: no footer) · full · two · three · hero+two (full-width strip on top, two below) ·
  *   side+main / main+side (1/3 + 2/3) · grid4 · two+wide / wide+two (two on top, wide below / reverse)
  */
 export function layout(name: LayoutName, o: { gap?: number; top?: number; bottom?: number; heroH?: number } = {}): Rect[] {
@@ -544,6 +604,7 @@ export function layout(name: LayoutName, o: { gap?: number; top?: number; bottom
   };
   const heroH = o.heroH ?? Math.round(H * 0.36);
   switch (name) {
+    case "focus": { const ft = o.top ?? FOCUS_TOP, fb = o.bottom ?? LOGICAL_H - SAFE; return [{ x: L, y: ft, w: W, h: fb - ft }]; }
     case "full": return [{ x: L, y: top, w: W, h: H }];
     case "two": return tall ? col(2) : row(top, H, 2);
     case "three": return tall ? col(3) : row(top, H, 3);
@@ -889,8 +950,11 @@ export interface Cam { a: number; b: number; kind: "zoom" | "pan" | "pan-up" | "
  */
 export function playShots(ctx: Ctx, t: number, shots: Shot[], cams: Cam[] = []) {
   const sorted = [...shots].sort((x, y) => x.a - y.a);
+  const g = globalThis as { __v4rCameraMove?: boolean };
+  g.__v4rCameraMove = false;
   for (const c of cams) {
     if (t >= c.a && t < c.b) {
+      g.__v4rCameraMove = true; // `v4r frames` skips the safe-area check while the camera moves
       const before = [...sorted].reverse().find((s) => s.a <= c.a) ?? sorted[0];
       const after = sorted.find((s) => s.a >= c.a && s !== before) ?? before;
       const dA = () => before.draw(t - before.a);
